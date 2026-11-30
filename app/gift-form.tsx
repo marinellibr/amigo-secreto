@@ -36,9 +36,11 @@ export function GiftLink({ url }: { url: string | null }) {
 export function GiftImage({
   url,
   large = false,
+  onUnavailable,
 }: {
   url?: string | null;
   large?: boolean;
+  onUnavailable?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
@@ -50,7 +52,10 @@ export function GiftImage({
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        setFailed(true);
+        onUnavailable?.();
+      }}
     />
   ) : (
     <span className="gift-mini">

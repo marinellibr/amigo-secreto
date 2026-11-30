@@ -3,15 +3,10 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { participantInitials } from "@/lib/initials";
-import {
-  GiftForm,
-  GiftImage,
-  GiftPrice,
-  GiftLink,
-  type GiftData,
-} from "./gift-form";
+import { GiftForm, type GiftData } from "./gift-form";
 import { DrawResult, type Recipient } from "./draw-result";
 import { DrawControls } from "./draw-controls";
+import { GiftPreview } from "./gift-preview";
 import {
   Gift,
   LogOut,
@@ -420,11 +415,7 @@ export function Dashboard({
           )}
           {mine.map((g) => (
             <article className="gift-row" key={g.id}>
-              <GiftImage url={g.image_url} />
-              <div>
-                <strong>{g.description}</strong>
-                <GiftPrice gift={g} />
-                <GiftLink url={g.url} />
+              <GiftPreview gift={g}>
                 <div className="row-actions">
                   <button disabled={pending} onClick={() => setEditing(g)}>
                     <Pencil size={13} />
@@ -444,7 +435,7 @@ export function Dashboard({
                     Excluir
                   </button>
                 </div>
-              </div>
+              </GiftPreview>
             </article>
           ))}
         </section>
@@ -483,10 +474,7 @@ export function Dashboard({
                   .filter((g) => g.participant_id === p.id)
                   .map((g) => (
                     <div key={g.id}>
-                      <GiftImage url={g.image_url} />
-                      <p>{g.description}</p>
-                      <GiftPrice gift={g} />
-                      <GiftLink url={g.url} />
+                      <GiftPreview gift={g} />
                     </div>
                   ))}
                 {!gifts.some((g) => g.participant_id === p.id) && (

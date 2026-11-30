@@ -6,6 +6,8 @@ import {
   productUrl,
   productImage,
   parseProductPreview,
+  shopeeProductIds,
+  parseShopeeItem,
 } from "../lib/product";
 import { canExtract } from "../lib/product-limit";
 
@@ -167,4 +169,48 @@ test("Aceita os domínios dos links da lista da Evelise", () => {
     productUrl("https://havaianas.com.br/products/kit-presente").hostname,
     "havaianas.com.br",
   );
+});
+test("Shopee: links curtos e diretos, IDs do item e normalização de parâmetros", () => {
+  assert.equal(
+    productUrl("https://br.shp.ee/SSWDrHMG").href,
+    "https://br.shp.ee/SSWDrHMG",
+  );
+  const direct = productUrl(
+    "https://shopee.com.br/product/1006215031/40034800696?d_id=52023&uls_trackid=teste",
+  );
+  assert.equal(
+    direct.href,
+    "https://shopee.com.br/product/1006215031/40034800696",
+  );
+  assert.deepEqual(shopeeProductIds(direct), {
+    shopId: "1006215031",
+    itemId: "40034800696",
+  });
+  assert.equal(
+    productUrl("https://shopee.com.br/Produto-i.1006215031.40034800696").href,
+    direct.href,
+  );
+  assert.equal(shopeeProductIds("https://evil.example/product/100/200"), null);
+});
+test("Shopee: usa imagem e preço apenas do produto com os IDs solicitados", () => {
+  const url = "https://shopee.com.br/product/1006215031/40034800696";
+  const data = {
+    shopid: 1006215031,
+    itemid: 40034800696,
+    name: "Produto de teste",
+    image: "br-11134207-imagem-de-teste",
+    price: 1990000,
+    currency: "BRL",
+  };
+  const result = parseShopeeItem({ error: 0, data }, url);
+  assert.equal(result?.price, 19.9);
+  assert.equal(
+    result?.image_url,
+    "https://down-br.img.susercontent.com/file/br-11134207-imagem-de-teste",
+  );
+  assert.equal(
+    parseShopeeItem({ error: 0, data: { ...data, itemid: 999 } }, url),
+    null,
+  );
+  assert.equal(parseShopeeItem({ error: 1, data }, url), null);
 });

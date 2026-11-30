@@ -1,7 +1,8 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, Gift } from "lucide-react";
-import { GiftImage, GiftLink, GiftPrice, type GiftData } from "./gift-form";
+import type { GiftData } from "./gift-form";
+import { GiftPreview } from "./gift-preview";
 
 export type Recipient = { name: string; participant_id: string };
 export function DrawResult({
@@ -127,12 +128,7 @@ export function DrawResult({
               <div className="recipient-gift-grid">
                 {suggestions.map((g) => (
                   <article key={g.id} className="gift-row">
-                    <GiftImage url={g.image_url} />
-                    <div>
-                      <strong>{g.description}</strong>
-                      <GiftPrice gift={g} />
-                      <GiftLink url={g.url} />
-                    </div>
+                    <GiftPreview gift={g} />
                   </article>
                 ))}
               </div>

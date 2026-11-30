@@ -5,6 +5,8 @@ import { sameOrigin } from "@/lib/origin";
 import { extractProduct } from "@/lib/product-fetch";
 import { canExtract } from "@/lib/product-limit";
 import { ProductExtractionError } from "@/lib/product";
+import { ProductPreviewCache } from "@/lib/product-cache";
+const previews = new ProductPreviewCache();
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req))
     return NextResponse.json({ error: "Origem inválida." }, { status: 403 });
@@ -30,6 +32,48 @@ export async function POST(req: NextRequest) {
         { status: 401 },
       );
     const b = await req.json();
+    if (b.action === "gift-preview") {
+      const id = uuid.safeParse(b.id);
+      if (!id.success)
+        return NextResponse.json(
+          { error: "Presente inválido." },
+          { status: 400 },
+        );
+      const { data: gift, error } = await client
+        .from("gift_items")
+        .select("url")
+        .eq("id", id.data)
+        .single();
+      if (error || !gift?.url)
+        return NextResponse.json(
+          { error: "Este presente não possui um link disponível." },
+          { status: 404 },
+        );
+      if (!canExtract(`preview:${user.id}`, Date.now(), 60))
+        return NextResponse.json(
+          { error: "Aguarde um minuto para buscar outras fotos." },
+          { status: 429 },
+        );
+      try {
+        return NextResponse.json({
+          product: await previews.load(
+            gift.url,
+            () => extractProduct(gift.url),
+            b.refresh === true,
+          ),
+        });
+      } catch (error) {
+        return NextResponse.json(
+          {
+            error:
+              error instanceof ProductExtractionError
+                ? error.message
+                : "A loja não respondeu à busca da foto. Você pode tentar novamente ou abrir o link.",
+          },
+          { status: 422 },
+        );
+      }
+    }
     if (b.action === "gift-extract") {
       if (typeof b.url !== "string" || b.url.length > 2048)
         return NextResponse.json(

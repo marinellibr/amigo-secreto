@@ -27,6 +27,7 @@ export const shopHosts = [
   "www.shopee.com.br",
   "br.shp.ee",
   "shope.ee",
+  "s.shopee.com.br",
   "aliexpress.com",
   "www.aliexpress.com",
   "pt.aliexpress.com",
@@ -49,7 +50,73 @@ export function productUrl(value: string): URL {
       "Loja não suportada para preenchimento automático. Você pode salvar o link e preencher o nome manualmente.",
     );
   url.hash = "";
+  const shopee = shopeeProductIds(url);
+  if (shopee) {
+    url.hostname = "shopee.com.br";
+    url.pathname = `/product/${shopee.shopId}/${shopee.itemId}`;
+    url.search = "";
+  }
   return url;
+}
+export function shopeeProductIds(
+  value: string | URL,
+): { shopId: string; itemId: string } | null {
+  const url = typeof value === "string" ? new URL(value) : value;
+  if (!["shopee.com.br", "www.shopee.com.br"].includes(url.hostname))
+    return null;
+  const match =
+    url.pathname.match(/^\/product\/(\d{1,18})\/(\d{1,18})(?:\/|$)/) ||
+    url.pathname.match(/-i\.(\d{1,18})\.(\d{1,18})(?:\/|$)/);
+  return match ? { shopId: match[1], itemId: match[2] } : null;
+}
+export function parseShopeeItem(
+  payload: unknown,
+  url: string,
+): ProductMetadata | null {
+  const ids = shopeeProductIds(url);
+  const root = object(payload);
+  const item = object(root?.data);
+  if (
+    !ids ||
+    !item ||
+    root?.error ||
+    String(item.shopid) !== ids.shopId ||
+    String(item.itemid) !== ids.itemId
+  )
+    return null;
+  const description =
+    typeof item.name === "string"
+      ? item.name.replace(/\s+/g, " ").trim().slice(0, 200)
+      : "";
+  const candidates = [
+    item.image,
+    ...(Array.isArray(item.images) ? item.images : []),
+  ];
+  const image =
+    candidates
+      .filter((v): v is string => typeof v === "string")
+      .map(
+        (v) =>
+          productImage(v) ||
+          (/^[a-zA-Z0-9_-]{10,200}$/.test(v)
+            ? `https://down-br.img.susercontent.com/file/${v}`
+            : null),
+      )
+      .find(Boolean) || null;
+  const currency = item.currency === "BRL" ? "BRL" : null;
+  const raw = item.price ?? item.price_min;
+  const price =
+    currency && typeof raw === "number" ? parsePrice(raw / 100000) : null;
+  return description || image
+    ? {
+        description,
+        image_url: image,
+        price,
+        currency: price !== null ? currency : null,
+        url,
+        checked_at: new Date().toISOString(),
+      }
+    : null;
 }
 export type ProductMetadata = {
   description: string;
