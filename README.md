@@ -1,0 +1,73 @@
+# Entre Laços — Amigo Secreto da família
+
+Aplicação Next.js (App Router), TypeScript, Tailwind e Supabase. Interface em português, mobile first, sem resultados simulados. Requer Node.js 22 ou superior e npm. Não há API externa separada.
+
+## Instalar e executar
+
+```sh
+npm ci
+npm run dev
+```
+
+Acesse a porta 3000. Sem configuração, a página informa que o Supabase precisa ser conectado; ela não simula autenticação nem sorteios.
+
+## Criar e configurar o Supabase
+
+1. Acesse https://supabase.com/dashboard e crie um projeto. Guarde a senha do banco em um gerenciador de senhas. Escolha uma região próxima da família.
+2. Em Settings → API, obtenha a URL e as chaves `anon` e `service_role` (Legacy API Keys). Não compartilhe a chave service role. Todas as chaves são usadas apenas no servidor deste projeto.
+3. Configure as variáveis abaixo no ambiente seguro de execução. Localmente, use `.env.local`, ignorado pelo Git. Nunca coloque valores secretos no código ou no chat.
+
+| Variável                    | Finalidade                                                  |
+| --------------------------- | ----------------------------------------------------------- |
+| `SUPABASE_URL`              | URL HTTPS do projeto                                        |
+| `SUPABASE_ANON_KEY`         | Chave anon para clientes com sessão e RLS                   |
+| `SUPABASE_SERVICE_ROLE_KEY` | Segredo administrativo, usado somente no servidor e no seed |
+| `ADMIN_INITIAL_PASSWORD`    | Senha inicial de Luiz, fornecida pelo organizador           |
+
+O `.env.example` contém somente o campo vazio da senha administrativa conforme solicitado. Os demais nomes estão documentados aqui. Não use prefixo `NEXT_PUBLIC_` para a chave administrativa.
+
+4. No SQL Editor, execute integralmente `supabase/migrations/001_initial.sql` e depois `supabase/migrations/002_service_access.sql`, uma única vez em um projeto novo. Elas criam tabelas, políticas, funções, os 11 participantes reais e a permissão limitada do backend. Se a primeira migration já foi aplicada, execute somente a segunda. Alternativa com Supabase CLI: `supabase link --project-ref SEU_PROJETO` e `supabase db push`.
+5. Em Authentication → Sign In / Providers, mantenha **Enable Email provider** ligado e desative somente **Allow new users to sign up**, em User Signups. Desligar o provedor Email impede o login com senha, mesmo usando identificadores técnicos. O cadastro é feito pela API administrativa no servidor, que confirma o identificador técnico internamente. Não é necessário SMTP, convite ou e-mail pessoal. Não há login por link ou recuperação por e-mail; Luiz redefine cadastros pela administração.
+6. Provisione Luiz com as variáveis seguras disponíveis no processo:
+
+```sh
+npm run seed
+```
+
+Se você usa `.env.local`, execute `node --env-file=.env.local --import tsx scripts/seed-admin.ts`. O seed usa a API administrativa, não imprime senhas, não altera uma senha já provisionada e pode ser repetido. Participantes também são semeados de forma idempotente por `seed_participants()`.
+
+7. Inicie ou reinicie o Next.js para carregar as variáveis. Selecione Luiz e entre com a senha provisionada. Os outros participantes escolhem seu próprio nome e criam a senha (mínimo de 6 caracteres). O grupo confia na escolha do nome, conforme combinado.
+
+## Fluxos e segurança
+
+- A identidade usa o UUID imutável do participante; editar o nome não altera login nem resultados. Cada presente é uma linha separada.
+- Cookie de sessão persistente e renovação por `proxy.ts`. Logout remove a sessão. Cada ação privada valida o usuário no Supabase e o vínculo ativo no servidor.
+- Administrador é determinado por `is_admin` no banco, nunca pelo nome ou por um campo recebido do navegador. O administrador não pode desativar ou redefinir a si próprio. RLS protege as quatro tabelas de aplicação.
+- A tabela de atribuições não possui permissão de leitura direta para usuários. `my_result` só retorna o destinatário do usuário autenticado, na versão ativa e após revelação. O resumo administrativo retorna apenas indicadores.
+- Sorteio, revelação e alterações na composição compartilham um bloqueio transacional. A função SQL embaralha com bytes aleatórios do pgcrypto, monta um círculo e grava todas as atribuições em uma transação. Constraints garantem unicidade e ausência de autorrelações.
+- Cadastro usa identificador único no Auth e vínculo condicional atômico no banco. Redefinição remove o usuário do Auth; tokens antigos perdem acesso às linhas pois não existe mais vínculo ativo. Presentes são preservados.
+- Alterações de participação invalidam o sorteio; edição de nome preserva a identidade. Refazer após revelações exige frase e segunda confirmação, conferidas também pelo banco. Antigas atribuições não são expostas.
+- Os links aceitam apenas HTTP/HTTPS; nenhum conteúdo externo é carregado automaticamente.
+- A chave service role tem privilégios elevados: mantenha-a exclusivamente em variáveis seguras. Os proprietários do projeto Supabase têm acesso administrativo à infraestrutura; o sigilo descrito protege os usuários da aplicação, incluindo Luiz.
+
+## Validação
+
+```sh
+npm test
+npm run typecheck
+npm run build
+npm run start
+```
+
+Os testes do algoritmo cobrem 2, 3, 11 e 100 participantes em 500 execuções por tamanho. Os testes de banco usam PostgreSQL embarcado (PGlite) com identidades de sessão controladas. O pgcrypto é substituído apenas no banco de teste por um gerador aleatório de teste; em produção é usado pgcrypto. Testes de navegador: `npx playwright install chromium` e `npx playwright test`. Testes reais do Supabase dependem da configuração acima; passar testes locais não comprova provisionamento remoto.
+
+Validação integrada manual: abra Luiz e Sabrina em perfis distintos; crie a senha de Sabrina; realize o sorteio como Luiz; revele como Sabrina; confira o aviso de refazer, invalide ao mudar a participação e verifique que o nome antigo desaparece. Teste reset e novo cadastro mantendo os presentes. Não entregue chaves administrativas ao navegador.
+
+## Deploy na Vercel
+
+1. Envie este repositório ao GitHub e importe na Vercel, com preset Next.js.
+2. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` nas variáveis seguras da Vercel nos ambientes desejados. A senha inicial é necessária somente no processo do seed, não no runtime da Vercel.
+3. Aplique a migration e execute o seed antes do uso. Configure em Authentication → URL Configuration a URL HTTPS final como Site URL.
+4. Publique e valide login, presentes e revelação em dois perfis. Use HTTPS; não ative cache compartilhado nas rotas autenticadas.
+
+Publicação, criação do projeto Supabase e fornecimento dos segredos dependem do organizador. O código não contém credenciais e não provisiona serviços externos automaticamente.

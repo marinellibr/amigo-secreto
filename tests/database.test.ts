@@ -1,0 +1,186 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
+  const db = new PGlite();
+  await db.exec(
+    `create role anon;create role authenticated;create role service_role;create schema auth;create schema extensions;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create function extensions.gen_random_bytes(n integer) returns bytea language sql volatile as $$select decode(md5(random()::text)||md5(random()::text),'hex')$$;`,
+  );
+  const migration = await readFile(
+    new URL("../supabase/migrations/001_initial.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(
+    migration.replace(
+      "create extension if not exists pgcrypto with schema extensions;",
+      "",
+    ),
+  );
+  type P = { id: string; name: string };
+  await db.exec(await readFile(new URL('../supabase/migrations/002_service_access.sql', import.meta.url), 'utf8'));
+  await db.exec('alter role service_role bypassrls; set role service_role');
+  assert.equal((await db.query('select * from participants')).rows.length, 11);
+  await assert.rejects(db.query("update participants set is_admin=false where is_admin"));
+  await db.exec('reset role');
+  const rows = (
+    await db.query<P>("select id,name from participants order by name")
+  ).rows;
+  assert.equal(rows.length, 11);
+  await db.exec("select seed_participants()");
+  assert.equal((await db.query("select * from participants")).rows.length, 11);
+  const admin = rows.find((p) => p.name === "Luiz")!.id,
+    a = rows.find((p) => p.name === "Sabrina")!.id,
+    b = rows.find((p) => p.name === "Junior")!.id;
+  const au = "10000000-0000-4000-8000-000000000001",
+    bu = "10000000-0000-4000-8000-000000000002",
+    cu = "10000000-0000-4000-8000-000000000003";
+  await db.query("insert into auth.users values ($1),($2),($3)", [au, bu, cu]);
+  await db.query("update participants set auth_user_id=$1 where id=$2", [
+    au,
+    admin,
+  ]);
+  assert.equal(
+    (
+      await db.query<{ claim_participant: boolean }>(
+        "select claim_participant($1,$2)",
+        [a, bu],
+      )
+    ).rows[0].claim_participant,
+    true,
+  );
+  assert.equal(
+    (
+      await db.query<{ claim_participant: boolean }>(
+        "select claim_participant($1,$2)",
+        [a, cu],
+      )
+    ).rows[0].claim_participant,
+    false,
+  );
+  await db.query("select claim_participant($1,$2)", [b, cu]);
+  async function session(uid: string) {
+    await db.exec("reset role");
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      uid,
+    ]);
+    await db.exec("set role authenticated");
+  }
+  await session(bu);
+  await assert.rejects(db.query("select admin_summary()"));
+  await assert.rejects(db.query("select perform_draw('',false)"));
+  await assert.rejects(
+    db.query("update participants set is_admin=true where id=$1", [a]),
+  );
+  await assert.rejects(db.query("select * from draw_assignments"));
+  await assert.rejects(db.query("select claim_participant($1,$2)", [b, bu]));
+  await assert.rejects(
+    db.query(
+      "insert into gift_items(participant_id,description) values($1,'Indevido')",
+      [b],
+    ),
+  );
+  await db.query(
+    "insert into gift_items(participant_id,description) values($1,'Livro'),($1,'Camiseta')",
+    [a],
+  );
+  assert.equal((await db.query("select * from gift_items")).rows.length, 2);
+  await session(cu);
+  await db.query(
+    "update gift_items set description='Indevido' where participant_id=$1",
+    [a],
+  );
+  assert.equal(
+    (
+      await db.query<{ description: string }>(
+        "select description from gift_items order by description",
+      )
+    ).rows[0].description,
+    "Camiseta",
+  );
+  await session(au);
+  await db.query("select perform_draw('',false)");
+  await db.exec("reset role");
+  for (let run = 0; run < 50; run++) {
+    const assignments = (
+      await db.query<{
+        giver_participant_id: string;
+        recipient_participant_id: string;
+      }>(
+        "select * from draw_assignments a join draws d on d.id=a.draw_id where d.status='active'",
+      )
+    ).rows;
+    assert.equal(assignments.length, 11);
+    assert.equal(
+      new Set(assignments.map((x) => x.recipient_participant_id)).size,
+      11,
+    );
+    assert.equal(
+      new Set(assignments.map((x) => x.giver_participant_id)).size,
+      11,
+    );
+    assert.ok(
+      assignments.every(
+        (x) => x.giver_participant_id !== x.recipient_participant_id,
+      ),
+    );
+    await session(au);
+    await db.query("select perform_draw('',false)");
+    await db.exec("reset role");
+  }
+  await session(bu);
+  assert.equal(
+    (await db.query("select * from my_result(false)")).rows.length,
+    0,
+  );
+  const own = (
+    await db.query<{ participant_id: string }>("select * from my_result(true)")
+  ).rows;
+  assert.equal(own.length, 1);
+  assert.notEqual(own[0].participant_id, a);
+  await assert.rejects(db.query("select * from my_result($1,$2)", [true, b]));
+  await session(au);
+  await assert.rejects(db.query("select perform_draw('',true)"));
+  await assert.rejects(
+    db.query("select perform_draw('REFAZER SORTEIO',false)"),
+  );
+  const summary = (
+    await db.query<{ admin_summary: { participants: unknown[] } }>(
+      "select admin_summary()",
+    )
+  ).rows[0].admin_summary;
+  assert.equal(summary.participants.length, 11);
+  assert.equal(JSON.stringify(summary).includes("recipient"), false);
+  await db.query("select perform_draw('REFAZER SORTEIO',true)");
+  await session(bu);
+  assert.equal(
+    (await db.query("select * from my_result(false)")).rows.length,
+    0,
+  );
+  await session(au);
+  await assert.rejects(
+    db.query("select save_participant($1,'Luiz',false)", [admin]),
+  );
+  await db.query("select save_participant($1,'Sabrina editada',true)", [a]);
+  assert.equal(
+    (
+      await db.query<{ status: string }>(
+        "select status from draws order by version desc limit 1",
+      )
+    ).rows[0].status,
+    "active",
+  );
+  await db.query("select save_participant(null,'Nova pessoa',true)");
+  await session(bu);
+  assert.equal(
+    (await db.query("select * from my_result(true)")).rows.length,
+    0,
+  );
+  await db.exec("reset role;set role anon");
+  await assert.rejects(db.query("select * from gift_items"));
+  assert.equal(
+    (await db.query("select * from login_participants()")).rows.length,
+    12,
+  );
+  await db.close();
+});

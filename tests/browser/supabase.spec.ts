@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test';
+
+test('Administrador: login real, sessão persistente, painel responsivo e logout', async ({ page, browser }) => {
+  test.skip(process.env.RUN_SUPABASE_SMOKE !== '1', 'Requer Supabase real e administrador provisionado.');
+  await page.goto('/');
+  await page.getByLabel('Quem é você?').selectOption({label:'Luiz'});
+  await page.getByLabel('Sua senha', {exact:true}).fill(process.env.ADMIN_INITIAL_PASSWORD!);
+  const [response] = await Promise.all([
+    page.waitForResponse(r=>r.url().endsWith('/api/auth') && r.request().method()==='POST'),
+    page.getByRole('button', {name:'Entrar com minha senha'}).click()
+  ]);
+  const passwordField=page.getByLabel('Sua senha', {exact:true});
+  if(await passwordField.isVisible()) await passwordField.fill('');
+  expect(response.status()).toBe(200);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('heading', {name:/Olá, Luiz/})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name:/Olá, Luiz/})).toBeVisible();
+  const state=await page.context().storageState();
+  expect(state.cookies.some(c=>c.name.includes('auth-token') && c.expires>Date.now()/1000)).toBe(true);
+  const reopened=await browser.newContext({storageState:state});
+  try {
+    const reopenedPage=await reopened.newPage();
+    await reopenedPage.goto('http://127.0.0.1:3000/dashboard');
+    await expect(reopenedPage.getByRole('heading',{name:/Olá, Luiz/})).toBeVisible();
+  } finally { await reopened.close(); }
+  for (const width of [320,375,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  }
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', {name:'Administração',exact:true})).toBeVisible();
+  for (const width of [320,375,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  }
+  await page.getByRole('button', {name:'Sair',exact:true}).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/$/);
+});
