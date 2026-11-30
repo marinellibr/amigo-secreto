@@ -3,10 +3,10 @@
   --green: #204d40;
   --deep: #173d33;
   --ink: #293d35;
-  --muted: #738078;
+  --muted: #4d5e53;
   --paper: #faf9f5;
   --line: #e6e8df;
-  --gold: #bc985c;
+  --gold: #85662d;
   --red: #ad4d48;
 }
 * {
@@ -20,7 +20,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 14px;
+  font-size: 1.125rem;
   line-height: 1.6;
 }
 button,
@@ -72,19 +72,19 @@ select {
   margin: 5px 0 17px;
 }
 input::placeholder {
-  color: #929a94;
+  color: #626d65;
 }
 label {
   display: block;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 1rem;
 }
 label span {
   font-weight: 400;
   color: var(--muted);
 }
 :focus-visible {
-  outline: 3px solid #ba9558;
+  outline: 3px solid #85662d;
   outline-offset: 4px;
 }
 h1,
@@ -110,7 +110,7 @@ h2 {
   margin-bottom: 8px;
 }
 h3 {
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -133,10 +133,12 @@ p {
   display: block;
   font-family: Arial, sans-serif;
   font-size: 8px;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
+  white-space: normal;
   margin-top: 5px;
 }
 .brand-icon {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   background: var(--green);
@@ -145,8 +147,11 @@ p {
   height: 44px;
   border-radius: 13px;
 }
+.brand > span:last-child {
+  min-width: 0;
+}
 .eyebrow {
-  font-size: 10px;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 1.8px;
   display: flex;
@@ -163,7 +168,7 @@ p {
   border-radius: 24px;
   color: var(--green);
   padding: 7px 13px;
-  font-size: 11px;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.4px;
   white-space: nowrap;
@@ -185,7 +190,7 @@ p {
 .quiet {
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 1rem;
   padding: 8px 10px;
 }
 .quiet:hover {
@@ -211,18 +216,19 @@ p {
   min-height: 1px;
 }
 .feedback {
-  font-size: 13px;
+  font-size: 1rem;
   margin: 12px 0;
   min-height: 20px;
   color: var(--green);
 }
 footer {
+  flex-wrap: wrap;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 7px;
-  color: #939b92;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 1rem;
   padding: 30px 16px;
   text-align: center;
 }
@@ -255,7 +261,7 @@ footer {
   font-weight: 400;
 }
 .welcome > p {
-  font-size: 15px;
+  font-size: 1rem;
   max-width: 390px;
   line-height: 1.9;
 }
@@ -308,13 +314,13 @@ footer {
   position: absolute;
   bottom: 0;
   left: 130px;
-  font-size: 13px;
+  font-size: 1rem;
 }
 .welcome-note {
   display: flex;
   gap: 10px;
   color: var(--green);
-  font-size: 12px;
+  font-size: 1rem;
   align-items: center;
 }
 .welcome-note small {
@@ -341,7 +347,7 @@ footer {
   font-size: 28px;
 }
 .login-card > p {
-  font-size: 13px;
+  font-size: 1rem;
   margin-bottom: 28px;
 }
 .login-card .primary {
@@ -351,8 +357,8 @@ footer {
   border-top: 1px dashed var(--line);
   padding-top: 20px;
   margin-top: 20px;
-  color: #909783;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 1rem;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -377,9 +383,9 @@ footer {
   font-size: 23px;
 }
 .aside-caption {
-  font-size: 8px;
+  font-size: 1rem;
   letter-spacing: 1.7px;
-  color: #9a9f90;
+  color: var(--muted);
   margin: 47px 12px 14px;
 }
 aside nav {
@@ -393,8 +399,8 @@ aside nav a {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 12px;
-  color: #7c8478;
+  font-size: 1rem;
+  color: var(--muted);
   min-height: 46px;
 }
 aside nav a.selected {
@@ -406,7 +412,7 @@ aside nav a.selected {
   margin-top: auto;
   text-align: center;
   padding-top: 40px;
-  color: #a3ae92;
+  color: var(--muted);
 }
 .aside-bottom p {
   font:
@@ -432,8 +438,8 @@ aside nav a.selected {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  color: #92937f;
+  font-size: 1rem;
+  color: var(--muted);
 }
 .topbar > span svg {
   color: var(--gold);
@@ -448,17 +454,18 @@ aside nav a.selected {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  flex-wrap: wrap;
   margin-bottom: 30px;
 }
 .heading .eyebrow {
   margin-bottom: 12px;
-  font-size: 9px;
+  font-size: 1rem;
 }
 .heading h1 {
   font-size: 36px;
 }
 .heading p {
-  font-size: 12px;
+  font-size: 1rem;
   margin: 0;
 }
 .wave {
@@ -472,28 +479,40 @@ aside nav a.selected {
   border-radius: 16px;
   color: #faf4e6;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 32px;
   position: relative;
   overflow: hidden;
-  min-height: 245px;
+}
+.reveal-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
 }
 .reveal-card .eyebrow {
-  color: #c6cdb6;
-  font-size: 8px;
+  color: #e0e9dd;
+  font-size: 0.875rem;
+  letter-spacing: 1px;
+  line-height: 1.6;
 }
 .reveal-card h2 {
   font-size: 36px;
-  margin: 13px 0 10px;
+  margin: 0;
 }
 .reveal-card p {
-  color: #bdcbbd;
-  font-size: 12px;
-  max-width: 400px;
+  color: #e0e9dd;
+  font-size: 1rem;
+  max-width: 42ch;
+  margin: 0;
 }
 .reveal-card button {
-  font-size: 12px;
-  margin-top: 12px;
+  font-size: 1rem;
+  margin-top: 4px;
+  min-height: 48px;
 }
 .secret-gift {
   display: flex;
@@ -519,7 +538,9 @@ aside nav a.selected {
   border: 1px solid #ffffff20;
   padding: 9px 14px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 1rem;
+  max-width: 100%;
+  line-height: 1.6;
 }
 .revealed {
   font:
@@ -529,14 +550,21 @@ aside nav a.selected {
   animation: reveal 0.7s ease both;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+.recipient-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.revealed > svg {
+  flex-shrink: 0;
 }
 .revealed small {
   display: block;
   width: 100%;
   font:
-    12px Arial,
+    1rem Arial,
     sans-serif;
   color: #d1dacb;
 }
@@ -545,25 +573,26 @@ aside nav a.selected {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   margin: 34px 0 18px;
 }
 .section-heading h2 {
   font-size: 25px;
 }
 .section-heading p {
-  font-size: 12px;
+  font-size: 1rem;
   margin-bottom: 0;
 }
 .count {
-  font-size: 10px;
+  font-size: 1rem;
   padding: 5px 10px;
   background: #eeeee5;
   border-radius: 20px;
-  color: #6f7a69;
+  color: #485641;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  white-space: nowrap;
+  white-space: normal;
 }
 .card {
   background: #fff;
@@ -578,20 +607,20 @@ aside nav a.selected {
   gap: 20px;
 }
 .own-grid h3 {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .own-grid h3 svg {
   color: var(--gold);
 }
 .own-grid label {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .own-grid input {
-  font-size: 11px;
-  min-height: 42px;
+  font-size: 1rem;
+  min-height: 48px;
 }
 .own-grid button {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .gift-row {
   display: flex;
@@ -606,7 +635,7 @@ aside nav a.selected {
   min-width: 0;
 }
 .gift-row strong {
-  font-size: 12px;
+  font-size: 1rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -621,7 +650,8 @@ aside nav a.selected {
   flex-shrink: 0;
 }
 .gift-link {
-  font-size: 10px;
+  min-height: 44px;
+  font-size: 1rem;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -636,29 +666,29 @@ aside nav a.selected {
 }
 .row-actions button {
   padding: 3px 0;
-  min-height: 35px;
+  min-height: 44px;
   background: transparent;
   font-weight: 400;
-  font-size: 10px;
-  color: #869080;
+  font-size: 1rem;
+  color: var(--muted);
 }
 .row-actions button:last-child {
-  color: #ae7b72;
+  color: #963e39;
 }
 .empty {
   padding: 35px 10px;
   text-align: center;
-  color: #b6bda8;
+  color: var(--muted);
 }
 .empty svg {
   margin: auto auto 13px;
 }
 .empty p {
-  font-size: 12px;
+  font-size: 1rem;
   margin-bottom: 5px;
 }
 .empty small {
-  font-size: 10px;
+  font-size: 1rem;
 }
 .people-grid {
   display: grid;
@@ -674,39 +704,43 @@ aside nav a.selected {
   gap: 12px;
   min-height: 44px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 1rem;
   list-style: none;
 }
 .person summary > svg {
   margin-left: auto;
   flex-shrink: 0;
-  color: #9ba38d;
+  color: var(--muted);
+}
+.person summary > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .avatar {
   background: #f0e7de;
-  color: #9c7565;
+  color: #644334;
   border-radius: 50%;
-  width: 35px;
-  height: 35px;
+  width: 44px;
+  height: 44px;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
   font:
-    16px Georgia,
-    serif;
+    bold 16px Arial,
+    sans-serif;
 }
 .person:nth-child(3n + 2) .avatar {
   background: #e7ecdf;
-  color: #77865d;
+  color: #43532d;
 }
 .person:nth-child(3n + 3) .avatar {
   background: #eeeadb;
-  color: #a28c50;
+  color: #655020;
 }
 .person small {
   display: block;
-  color: #979e90;
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 1rem;
   margin-top: 2px;
 }
 .person-gifts {
@@ -719,7 +753,7 @@ aside nav a.selected {
   padding: 9px 0;
 }
 .person-gifts p {
-  font-size: 12px;
+  font-size: 1rem;
   margin-bottom: 0;
 }
 .mobile-nav {
@@ -734,7 +768,7 @@ aside nav a.selected {
 .stats small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 1rem;
 }
 .stats strong {
   display: block;
@@ -749,7 +783,7 @@ aside nav a.selected {
   gap: 12px;
 }
 .draw-admin p {
-  font-size: 12px;
+  font-size: 1rem;
 }
 .inline-form {
   display: flex;
@@ -767,7 +801,7 @@ aside nav a.selected {
   overflow-wrap: anywhere;
 }
 .admin-person p {
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 2;
   margin: 12px 0;
 }
@@ -878,7 +912,7 @@ aside nav a.selected {
     letter-spacing: -1px;
   }
   .welcome > p {
-    font-size: 13px;
+    font-size: 1rem;
     margin: 0;
   }
   .welcome .tag {
@@ -900,7 +934,7 @@ aside nav a.selected {
     height: 44px;
   }
   .login-page footer {
-    font-size: 9px;
+    font-size: 1rem;
     flex-wrap: wrap;
   }
   .app-shell aside {
@@ -916,7 +950,7 @@ aside nav a.selected {
     padding: 0 19px;
   }
   .topbar > span {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .content {
     padding: 26px 18px 0;
@@ -932,18 +966,16 @@ aside nav a.selected {
     font-size: 31px;
   }
   .heading .eyebrow {
-    font-size: 8px;
+    font-size: 1rem;
   }
   .reveal-card {
-    padding: 26px 23px;
-    min-height: 250px;
+    padding: 24px;
   }
   .reveal-card h2 {
     font-size: 32px;
   }
   .reveal-card .eyebrow {
-    max-width: 200px;
-    line-height: 1.8;
+    max-width: none;
   }
   .reveal-card > div:first-child {
     z-index: 1;
@@ -951,18 +983,14 @@ aside nav a.selected {
     width: 100%;
   }
   .reveal-card p {
-    max-width: 240px;
+    max-width: none;
   }
   .reveal-card button {
     width: 100%;
-    font-size: 11px;
+    font-size: 1rem;
   }
   .secret-gift {
-    position: absolute;
-    right: -20px;
-    top: 15px;
-    opacity: 0.12;
-    pointer-events: none;
+    display: none;
   }
   .own-grid {
     grid-template-columns: 1fr;
@@ -971,10 +999,10 @@ aside nav a.selected {
     font-size: 24px;
   }
   .section-heading p {
-    font-size: 11px;
+    font-size: 1rem;
   }
   .section-heading .count {
-    font-size: 9px;
+    font-size: 1rem;
   }
   .people-grid {
     grid-template-columns: 1fr;
@@ -996,7 +1024,7 @@ aside nav a.selected {
     font-size: 25px;
   }
   .stats small {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .mobile-nav {
     position: fixed;
@@ -1015,9 +1043,11 @@ aside nav a.selected {
     flex-direction: column;
     gap: 4px;
     align-items: center;
-    font-size: 9px;
+    font-size: 0.875rem;
+    flex: 1;
+    min-width: 0;
     min-height: 44px;
-    padding: 4px 15px;
+    padding: 4px 6px;
     color: var(--green);
   }
   .inline-form {
@@ -1033,7 +1063,7 @@ aside nav a.selected {
     width: 100%;
   }
   footer {
-    font-size: 9px;
+    font-size: 1rem;
     flex-wrap: wrap;
   }
   .modal-backdrop {
@@ -1044,7 +1074,7 @@ aside nav a.selected {
     border-radius: 18px 18px 10px 10px;
   }
   .status {
-    font-size: 11px;
+    font-size: 1rem;
   }
   .admin-person .quiet {
     min-height: 44px;

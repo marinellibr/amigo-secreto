@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { participantInitials } from '@/lib/initials';
 import {
   Gift,
   TreePine,
@@ -394,7 +395,7 @@ export function Dashboard({
         </span>
       </div>
       <section className="reveal-card">
-        <div>
+        <div className="reveal-content">
           <span className="eyebrow">UM SEGREDO GUARDADO COM CARINHO</span>
           <h2>Quem eu tirei?</h2>
           <p>
@@ -406,7 +407,7 @@ export function Dashboard({
             result ? (
               <div className="revealed" key={result}>
                 <Sparkles />
-                {result}
+                <span className="recipient-name">{result}</span>
                 <small>Prepare um presente cheio de carinho!</small>
               </div>
             ) : (
@@ -559,7 +560,7 @@ export function Dashboard({
           {participants.map((p) => (
             <details className="card person" key={p.id}>
               <summary>
-                <span className="avatar">{p.name.charAt(0)}</span>
+                <span className="avatar" aria-hidden="true">{participantInitials(p.name)}</span>
                 <span>
                   {p.name}
                   <small>
@@ -770,7 +771,7 @@ export function Admin({
         {participants.map((p) => (
           <article className="card admin-person" key={p.id}>
             <h3>
-              <span className="avatar">{p.name[0]}</span>
+              <span className="avatar" aria-hidden="true">{participantInitials(p.name)}</span>
               {p.name}
               {p.is_admin && <ShieldCheck size={16} />}
             </h3>
