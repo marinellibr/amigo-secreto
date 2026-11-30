@@ -47,6 +47,53 @@ function Brand() {
     </span>
   );
 }
+function ChristmasArt({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      className={`christmas-art ${className}`}
+      viewBox="0 0 240 160"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <ellipse cx="123" cy="148" rx="100" ry="8" fill="#dce5d6" />
+      <path d="M62 119h12v28H62z" fill="#856447" />
+      <path
+        d="M68 12 37 62h15l-27 40h18l-24 31h98l-25-31h18L84 62h15z"
+        fill="#285b46"
+      />
+      <path d="m68 12 1 121h48l-25-31h18L84 62h15z" fill="#204d40" />
+      <path d="m68 1 4 9 10 1-8 6 2 10-8-5-9 5 2-10-8-6 11-1z" fill="#c3a05a" />
+      <g fill="#d7b772">
+        <circle cx="58" cy="61" r="3" />
+        <circle cx="83" cy="85" r="3" />
+        <circle cx="48" cy="106" r="3" />
+        <circle cx="75" cy="121" r="3" />
+      </g>
+      <g fill="#bb5148">
+        <circle cx="72" cy="45" r="4" />
+        <circle cx="55" cy="86" r="4" />
+        <circle cx="92" cy="116" r="4" />
+      </g>
+      <rect x="126" y="93" width="82" height="53" rx="4" fill="#ad4d48" />
+      <rect x="121" y="84" width="92" height="16" rx="3" fill="#bd5b51" />
+      <path d="M160 84h15v62h-15z" fill="#f1dfb5" />
+      <path
+        d="M167 85c-33 0-31-31-14-26 9 3 14 15 14 26Zm0 0c33 0 31-31 14-26-9 3-14 15-14 26Z"
+        fill="none"
+        stroke="#e4c888"
+        strokeWidth="5"
+      />
+      <rect x="93" y="119" width="49" height="32" rx="3" fill="#c7a15d" />
+      <rect x="90" y="112" width="55" height="10" rx="2" fill="#d8b673" />
+      <path d="M112 112h10v39h-10z" fill="#faf1dc" />
+      <g fill="#c3a05a">
+        <path d="m206 21 2 7 7 2-7 2-2 7-2-7-7-2 7-2z" />
+        <circle cx="226" cy="66" r="2" />
+        <circle cx="126" cy="28" r="2" />
+      </g>
+    </svg>
+  );
+}
 export function Login({
   participants,
   setup = false,
@@ -84,6 +131,7 @@ export function Login({
         <Brand />
       </header>
       <main className="login-grid">
+        <ChristmasArt className="login-art" />
         <section className="login-card">
           <h1>Entrar</h1>
           <p>Selecione seu nome para entrar ou criar sua senha.</p>
@@ -194,6 +242,7 @@ function Shell({
             </Link>
           )}
         </nav>
+        <ChristmasArt className="sidebar-art" />
       </aside>
       <div className="app-body">
         <header className="topbar">
@@ -336,6 +385,7 @@ export function Dashboard({
             </span>
           )}
         </div>
+        <ChristmasArt className="reveal-art" />
       </section>
       <div className="section-heading">
         <div>

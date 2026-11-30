@@ -139,6 +139,33 @@ p {
   width: 44px;
   height: 44px;
   border-radius: 13px;
+  box-shadow: inset 0 -3px 0 #ad4d48;
+}
+.christmas-art {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.login-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 10% 25%, #e9efe2 0, transparent 45%),
+    radial-gradient(ellipse at 95% 80%, #f5e7e1 0, transparent 45%);
+}
+.login-art {
+  width: 200px;
+  margin: 0 auto 20px;
+}
+.sidebar-art {
+  margin: auto auto 0;
+  width: 180px;
+  opacity: 0.85;
+}
+.reveal-art {
+  width: 190px;
 }
 .brand > span:last-child {
   min-width: 0;
@@ -221,6 +248,7 @@ p {
 .login-card {
   background: white;
   border: 1px solid var(--line);
+  border-top: 3px solid var(--red);
   border-radius: 20px;
   padding: 36px;
   box-shadow: 0 15px 50px #243e2c06;
@@ -330,6 +358,7 @@ aside nav a.selected {
   gap: 32px;
   position: relative;
   overflow: hidden;
+  border-bottom: 3px solid #c3a05a;
 }
 .reveal-content {
   display: flex;
@@ -771,6 +800,13 @@ aside nav a.selected {
   }
 }
 @media (max-width: 767px) {
+  .login-art {
+    width: 145px;
+    margin-bottom: 16px;
+  }
+  .reveal-art {
+    display: none;
+  }
   .login-header {
     padding: 25px 22px;
   }
