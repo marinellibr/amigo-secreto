@@ -36,11 +36,9 @@ export function GiftLink({ url }: { url: string | null }) {
 export function GiftImage({
   url,
   large = false,
-  onUnavailable,
 }: {
   url?: string | null;
   large?: boolean;
-  onUnavailable?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
@@ -52,10 +50,7 @@ export function GiftImage({
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => {
-        setFailed(true);
-        onUnavailable?.();
-      }}
+      onError={() => setFailed(true)}
     />
   ) : (
     <span className="gift-mini">
@@ -99,10 +94,11 @@ export function GiftForm({
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const [applied, setApplied] = useState(false);
+  const [importProduct, setImportProduct] = useState(true);
   const descriptionRef = useRef(description);
   const nameEdited = useRef(Boolean(editing?.description));
   descriptionRef.current = description;
-  const skipInitial = useRef(editing?.image_url ? editing?.url || "" : "");
+  const skipInitial = useRef(editing?.url || "");
   useEffect(() => {
     if (url === skipInitial.current && retry === 0) return;
     if (!url.trim()) {
@@ -125,7 +121,11 @@ export function GiftForm({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({ action: "gift-extract", url }),
+          body: JSON.stringify({
+            action: "gift-extract",
+            url,
+            refresh: retry > 0,
+          }),
         });
         const data = await response.json();
         if (controller.signal.aborted) return;
@@ -178,6 +178,7 @@ export function GiftForm({
     setApplied(false);
     setNotice("");
     setLoading(false);
+    setImportProduct(true);
   }
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -189,6 +190,7 @@ export function GiftForm({
         image_url: product?.image_url || null,
         price: product?.price ?? null,
         currency: product?.currency || null,
+        import_product: importProduct,
       },
       () => {
         setDescription("");
@@ -197,6 +199,7 @@ export function GiftForm({
         setProduct(null);
         setNotice("");
         setApplied(false);
+        setImportProduct(true);
       },
     );
   }
@@ -242,6 +245,7 @@ export function GiftForm({
               className="quiet"
               onClick={() => {
                 setProduct(null);
+                setImportProduct(false);
                 setApplied(false);
                 setNotice(
                   "Foto e preço removidos. O nome e o link foram mantidos.",
@@ -258,7 +262,10 @@ export function GiftForm({
         <button
           type="button"
           className="quiet"
-          onClick={() => setRetry((v) => v + 1)}
+          onClick={() => {
+            setImportProduct(true);
+            setRetry((v) => v + 1);
+          }}
         >
           Tentar preencher pelo link
         </button>

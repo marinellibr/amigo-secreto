@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, service } from "@/lib/supabase";
-import { giftSchema, nameSchema, uuid } from "@/lib/validation";
+import { giftDraftSchema, nameSchema, uuid } from "@/lib/validation";
 import { sameOrigin } from "@/lib/origin";
 import { extractProduct } from "@/lib/product-fetch";
 import { canExtract } from "@/lib/product-limit";
 import { ProductExtractionError } from "@/lib/product";
-import { ProductPreviewCache } from "@/lib/product-cache";
-const previews = new ProductPreviewCache();
+import { ProductMetadataCache } from "@/lib/product-cache";
+import { prepareGiftSave } from "@/lib/gift-save";
+const metadata = new ProductMetadataCache();
+export const maxDuration = 30;
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req))
     return NextResponse.json({ error: "Origem inválida." }, { status: 403 });
@@ -32,48 +34,6 @@ export async function POST(req: NextRequest) {
         { status: 401 },
       );
     const b = await req.json();
-    if (b.action === "gift-preview") {
-      const id = uuid.safeParse(b.id);
-      if (!id.success)
-        return NextResponse.json(
-          { error: "Presente inválido." },
-          { status: 400 },
-        );
-      const { data: gift, error } = await client
-        .from("gift_items")
-        .select("url")
-        .eq("id", id.data)
-        .single();
-      if (error || !gift?.url)
-        return NextResponse.json(
-          { error: "Este presente não possui um link disponível." },
-          { status: 404 },
-        );
-      if (!canExtract(`preview:${user.id}`, Date.now(), 60))
-        return NextResponse.json(
-          { error: "Aguarde um minuto para buscar outras fotos." },
-          { status: 429 },
-        );
-      try {
-        return NextResponse.json({
-          product: await previews.load(
-            gift.url,
-            () => extractProduct(gift.url),
-            b.refresh === true,
-          ),
-        });
-      } catch (error) {
-        return NextResponse.json(
-          {
-            error:
-              error instanceof ProductExtractionError
-                ? error.message
-                : "A loja não respondeu à busca da foto. Você pode tentar novamente ou abrir o link.",
-          },
-          { status: 422 },
-        );
-      }
-    }
     if (b.action === "gift-extract") {
       if (typeof b.url !== "string" || b.url.length > 2048)
         return NextResponse.json(
@@ -86,7 +46,13 @@ export async function POST(req: NextRequest) {
           { status: 429 },
         );
       try {
-        return NextResponse.json({ product: await extractProduct(b.url) });
+        return NextResponse.json({
+          product: await metadata.load(
+            b.url,
+            () => extractProduct(b.url),
+            b.refresh === true,
+          ),
+        });
       } catch (error) {
         const message =
           error instanceof ProductExtractionError
@@ -96,6 +62,7 @@ export async function POST(req: NextRequest) {
       }
     }
     let result;
+    let warning: string | undefined;
     if (b.action === "reveal") {
       result = await client.rpc("my_result", { p_reveal: true });
       if (result.error) throw new Error();
@@ -107,7 +74,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ result: result.data[0] });
     }
     if (b.action === "gift-save") {
-      const parsed = giftSchema.safeParse({
+      const parsed = giftDraftSchema.safeParse({
         description: b.description,
         url: b.url,
         image_url: b.image_url,
@@ -122,16 +89,40 @@ export async function POST(req: NextRequest) {
           },
           { status: 400 },
         );
+      let previous = null;
+      const id = b.id ? uuid.parse(b.id) : null;
+      if (id) {
+        const current = await client
+          .from("gift_items")
+          .select("url,image_url,price,currency,price_checked_at")
+          .eq("id", id)
+          .eq("participant_id", me.id)
+          .single();
+        if (current.error || !current.data)
+          return NextResponse.json(
+            { error: "Presente não encontrado." },
+            { status: 404 },
+          );
+        previous = current.data;
+      }
+      const prepared = await prepareGiftSave(
+        parsed.data,
+        previous,
+        b.import_product !== false,
+        (url) =>
+          metadata.load(url, async () => {
+            if (!canExtract(`save:${user.id}`))
+              throw new ProductExtractionError(
+                "Aguarde um minuto para consultar outros produtos.",
+              );
+            return extractProduct(url);
+          }),
+      );
+      warning = prepared.warning;
       const fields = {
-        ...parsed.data,
-        url: parsed.data.url || null,
+        ...prepared.fields,
+        url: prepared.fields.url || null,
         participant_id: me.id,
-        ...(parsed.data.price !== undefined
-          ? {
-              price_checked_at:
-                parsed.data.price !== null ? new Date().toISOString() : null,
-            }
-          : {}),
       };
       result = b.id
         ? await client
@@ -197,7 +188,7 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 },
       );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, ...(warning ? { warning } : {}) });
   } catch {
     return NextResponse.json(
       {

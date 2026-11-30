@@ -6,7 +6,7 @@ import { participantInitials } from "@/lib/initials";
 import { GiftForm, type GiftData } from "./gift-form";
 import { DrawResult, type Recipient } from "./draw-result";
 import { DrawControls } from "./draw-controls";
-import { GiftPreview } from "./gift-preview";
+import { GiftDetails } from "./gift-details";
 import {
   Gift,
   LogOut,
@@ -415,7 +415,7 @@ export function Dashboard({
           )}
           {mine.map((g) => (
             <article className="gift-row" key={g.id}>
-              <GiftPreview gift={g}>
+              <GiftDetails gift={g}>
                 <div className="row-actions">
                   <button disabled={pending} onClick={() => setEditing(g)}>
                     <Pencil size={13} />
@@ -435,7 +435,7 @@ export function Dashboard({
                     Excluir
                   </button>
                 </div>
-              </GiftPreview>
+              </GiftDetails>
             </article>
           ))}
         </section>
@@ -474,7 +474,7 @@ export function Dashboard({
                   .filter((g) => g.participant_id === p.id)
                   .map((g) => (
                     <div key={g.id}>
-                      <GiftPreview gift={g} />
+                      <GiftDetails gift={g} />
                     </div>
                   ))}
                 {!gifts.some((g) => g.participant_id === p.id) && (
@@ -506,8 +506,8 @@ export function Admin({
   function act(body: unknown, success: string) {
     start(async () => {
       try {
-        await request("/api/action", body);
-        setMessage(success);
+        const reply = await request("/api/action", body);
+        setMessage(reply.warning ? `${success} ${reply.warning}` : success);
         setEdit(null);
         router.refresh();
       } catch (e) {

@@ -1,6 +1,6 @@
 import type { ProductMetadata } from "./product";
 
-export class ProductPreviewCache {
+export class ProductMetadataCache {
   private entries = new Map<
     string,
     { expires: number; promise: Promise<ProductMetadata> }
@@ -22,7 +22,7 @@ export class ProductPreviewCache {
     };
     this.entries.set(key, entry);
     entry.promise.catch(() => {
-      entry.expires = this.now() + 60_000;
+      if (this.entries.get(key) === entry) this.entries.delete(key);
     });
     return entry.promise;
   }

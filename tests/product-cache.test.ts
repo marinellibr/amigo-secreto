@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ProductPreviewCache } from "../lib/product-cache";
-test("Compartilha consultas simultâneas, limita falhas e permite tentativa explícita", async () => {
+import { ProductMetadataCache } from "../lib/product-cache";
+test("Compartilha consultas simultâneas; uma falha permite nova busca ao salvar", async () => {
   let now = 1000,
     calls = 0;
-  const cache = new ProductPreviewCache(() => now);
+  const cache = new ProductMetadataCache(() => now);
   const data = {
     description: "Produto",
     image_url: null,
@@ -30,8 +30,8 @@ test("Compartilha consultas simultâneas, limita falhas e permite tentativa expl
   };
   await assert.rejects(cache.load("fail", fail));
   await assert.rejects(cache.load("fail", fail));
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
   now += 60001;
   await assert.rejects(cache.load("fail", fail));
-  assert.equal(calls, 4);
+  assert.equal(calls, 5);
 });

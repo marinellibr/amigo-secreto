@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, Gift } from "lucide-react";
 import type { GiftData } from "./gift-form";
-import { GiftPreview } from "./gift-preview";
+import { GiftDetails } from "./gift-details";
 
 export type Recipient = { name: string; participant_id: string };
 export function DrawResult({
@@ -128,7 +128,7 @@ export function DrawResult({
               <div className="recipient-gift-grid">
                 {suggestions.map((g) => (
                   <article key={g.id} className="gift-row">
-                    <GiftPreview gift={g} />
+                  <GiftDetails gift={g} />
                   </article>
                 ))}
               </div>

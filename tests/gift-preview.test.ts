@@ -52,6 +52,14 @@ test("Buscar imagem de presente existente preserva nome e preço informados", as
       );
     });
     await act(async () => {
+      const button = Array.from(document.querySelectorAll("button")).find(
+        (b) => b.textContent === "Tentar preencher pelo link",
+      )!;
+      button.dispatchEvent(
+        new dom.window.MouseEvent("click", { bubbles: true }),
+      );
+    });
+    await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 800));
     });
     assert.equal(calls, 1);

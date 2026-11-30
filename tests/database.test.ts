@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { prepareGiftSave } from "../lib/gift-save";
+import { giftDraftSchema } from "../lib/validation";
 test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
   const db = new PGlite();
   await db.exec(
@@ -122,10 +124,47 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
       [b],
     ),
   );
+  const preparedGift = await prepareGiftSave(
+    giftDraftSchema.parse({
+      description: "Livro",
+      url: "https://www.amazon.com.br/dp/exemplo",
+    }),
+    null,
+    true,
+    async () => ({
+      description: "Livro da loja",
+      image_url: "https://m.media-amazon.com/exemplo.jpg",
+      price: 59.9,
+      currency: "BRL",
+      url: "https://www.amazon.com.br/dp/exemplo",
+      checked_at: "2026-01-01T00:00:00.000Z",
+    }),
+  );
+  const giftFields = preparedGift.fields;
   await db.query(
-    "insert into gift_items(participant_id,description,url,image_url,price,currency,price_checked_at) values($1,'Livro','https://www.amazon.com.br/dp/exemplo','https://m.media-amazon.com/exemplo.jpg',59.90,'BRL',now()),($1,'Camiseta',null,null,null,null,null)",
+    "insert into gift_items(participant_id,description,url,image_url,price,currency,price_checked_at) values($1,$2,$3,$4,$5,$6,$7)",
+    [
+      a,
+      giftFields.description,
+      giftFields.url,
+      giftFields.image_url,
+      giftFields.price,
+      giftFields.currency,
+      giftFields.price_checked_at,
+    ],
+  );
+  await db.query(
+    "insert into gift_items(participant_id,description) values($1,'Camiseta')",
     [a],
   );
+  const persisted = (
+    await db.query<{ image_url: string; price: string }>(
+      "select image_url,price from gift_items where participant_id=$1 and description='Livro'",
+      [a],
+    )
+  ).rows[0];
+  assert.equal(persisted.image_url, giftFields.image_url);
+  assert.equal(Number(persisted.price), 59.9);
   assert.equal((await db.query("select * from gift_items")).rows.length, 2);
   await session(cu);
   await db.query(
