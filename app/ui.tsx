@@ -3,7 +3,14 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { participantInitials } from "@/lib/initials";
-import { GiftForm, GiftImage, GiftPrice, type GiftData } from "./gift-form";
+import {
+  GiftForm,
+  GiftImage,
+  GiftPrice,
+  GiftLink,
+  type GiftData,
+} from "./gift-form";
+import { DrawResult, type Recipient } from "./draw-result";
 import {
   Gift,
   LogOut,
@@ -12,7 +19,6 @@ import {
   ShieldCheck,
   ArrowRight,
   Plus,
-  ExternalLink,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -280,18 +286,6 @@ function Shell({
     </div>
   );
 }
-function GiftLink({ url }: { url: string | null }) {
-  return url ? (
-    <a
-      className="gift-link"
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Ver presente <ExternalLink size={13} />
-    </a>
-  ) : null;
-}
 export function Dashboard({
   me,
   participants,
@@ -303,18 +297,28 @@ export function Dashboard({
   participants: Participant[];
   gifts: GiftItem[];
   draw: Draw | null;
-  initialResult: string | null;
+  initialResult: Recipient | null;
 }) {
   const router = useRouter();
-  const [result, setResult] = useState(initialResult);
+  const [revelation, setRevelation] = useState({
+    result: initialResult,
+    version: draw?.version,
+  });
+  const result =
+    revelation.version === draw?.version ? revelation.result : null;
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<GiftItem | null>(null);
   const mine = gifts.filter((g) => g.participant_id === me.id);
   const active = draw?.status === "active";
   useEffect(() => {
-    setResult(initialResult);
-  }, [initialResult, draw?.version, draw?.status]);
+    setRevelation({ result: initialResult, version: draw?.version });
+  }, [
+    initialResult?.participant_id,
+    initialResult?.name,
+    draw?.version,
+    draw?.status,
+  ]);
   useEffect(() => {
     const timer = setInterval(() => router.refresh(), 15000);
     const refresh = () => router.refresh();
@@ -344,49 +348,25 @@ export function Dashboard({
           <h1>Meu painel</h1>
         </div>
       </div>
-      <section className="reveal-card">
-        <div className="reveal-content">
-          <h2>Quem eu tirei?</h2>
-          {active && !result && <p>O sorteio está disponível.</p>}
-          {active ? (
-            result ? (
-              <div className="revealed" key={result}>
-                <Gift />
-                <span className="recipient-name">{result}</span>
-              </div>
-            ) : (
-              <button
-                className="cream"
-                disabled={pending}
-                onClick={() =>
-                  start(async () => {
-                    try {
-                      const d = await request("/api/action", {
-                        action: "reveal",
-                      });
-                      setResult(d.result.name);
-                    } catch (e) {
-                      setMessage((e as Error).message);
-                    }
-                  })
-                }
-              >
-                <Gift size={18} />
-                {pending
-                  ? "Carregando resultado…"
-                  : "Revelar meu amigo secreto"}
-              </button>
-            )
-          ) : (
-            <span className="status">
-              {draw
-                ? "Sorteio invalidado · aguardando um novo sorteio"
-                : "Sorteio ainda não realizado"}
-            </span>
-          )}
-        </div>
-        <ChristmasArt className="reveal-art" />
-      </section>
+      <DrawResult
+        key={draw?.version ?? "pending"}
+        recipient={result}
+        gifts={gifts}
+        active={active}
+        hasDraw={!!draw}
+        pending={pending}
+        decoration={<ChristmasArt className="reveal-art" />}
+        onReveal={() =>
+          start(async () => {
+            try {
+              const d = await request("/api/action", { action: "reveal" });
+              setRevelation({ result: d.result, version: draw?.version });
+            } catch (e) {
+              setMessage((e as Error).message);
+            }
+          })
+        }
+      />
       <div className="section-heading">
         <div>
           <h2>Minha lista de presentes</h2>

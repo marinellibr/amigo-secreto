@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Gift, Link as LinkIcon, LoaderCircle, Plus, X } from "lucide-react";
+import {
+  Gift,
+  Link as LinkIcon,
+  LoaderCircle,
+  Plus,
+  X,
+  ExternalLink,
+} from "lucide-react";
 import type { ProductMetadata } from "@/lib/product";
 import { productImage } from "@/lib/product-image";
 
@@ -14,6 +21,18 @@ export type GiftData = {
   currency?: string | null;
   price_checked_at?: string | null;
 };
+export function GiftLink({ url }: { url: string | null }) {
+  return url ? (
+    <a
+      className="gift-link"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Ver presente <ExternalLink size={13} />
+    </a>
+  ) : null;
+}
 export function GiftImage({
   url,
   large = false,

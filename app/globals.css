@@ -368,6 +368,51 @@ aside nav a.selected {
   flex: 1;
   min-width: 0;
 }
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.result-actions button {
+  margin-top: 0;
+}
+.recipient-suggestions {
+  margin-top: 20px;
+  border: 2px solid var(--green);
+  border-left: 6px solid var(--gold);
+  background: #f3f7ef;
+}
+.recipient-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.recipient-heading > div {
+  min-width: 0;
+}
+.recipient-heading h2 {
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+}
+.recipient-label {
+  display: block;
+  color: var(--green);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.recipient-gift-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+.recipient-empty {
+  margin: 0;
+}
 .reveal-card h2 {
   font-size: 36px;
   margin: 0;
@@ -800,6 +845,12 @@ aside nav a.selected {
   }
 }
 @media (max-width: 767px) {
+  .result-actions {
+    flex-direction: column;
+  }
+  .recipient-gift-grid {
+    grid-template-columns: 1fr;
+  }
   .login-art {
     width: 145px;
     margin-bottom: 16px;

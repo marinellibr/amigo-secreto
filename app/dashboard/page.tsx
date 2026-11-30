@@ -37,7 +37,7 @@ export default async function Page() {
       participants={participants || []}
       gifts={gifts || []}
       draw={draws?.[0] || null}
-      initialResult={result?.[0]?.name || null}
+      initialResult={result?.[0] || null}
     />
   );
 }
