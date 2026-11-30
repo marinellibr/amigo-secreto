@@ -123,7 +123,7 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     ),
   );
   await db.query(
-    "insert into gift_items(participant_id,description) values($1,'Livro'),($1,'Camiseta')",
+    "insert into gift_items(participant_id,description,url,image_url,price,currency,price_checked_at) values($1,'Livro','https://www.amazon.com.br/dp/exemplo','https://m.media-amazon.com/exemplo.jpg',59.90,'BRL',now()),($1,'Camiseta',null,null,null,null,null)",
     [a],
   );
   assert.equal((await db.query("select * from gift_items")).rows.length, 2);
@@ -139,6 +139,37 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
       )
     ).rows[0].description,
     "Camiseta",
+  );
+  await session(au);
+  const giftsBefore = (await db.query("select * from gift_items order by id"))
+    .rows;
+  await db.exec("reset role");
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/003_product_metadata.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(
+    (await db.query("select * from gift_items order by id")).rows,
+    giftsBefore,
+  );
+  await db.exec("alter table gift_items drop constraint gift_price_valid");
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/003_product_metadata.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(
+    (await db.query("select * from gift_items order by id")).rows,
+    giftsBefore,
   );
   await session(au);
   await assert.rejects(db.query("select perform_draw('',false)"));
@@ -171,6 +202,11 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     await db.query("select perform_draw('',true)");
     await db.exec("reset role");
   }
+  assert.deepEqual(
+    (await db.query("select * from gift_items order by id")).rows,
+    giftsBefore,
+    "Refazer sorteios preserva todos os campos dos presentes",
+  );
   await session(bu);
   assert.equal(
     (await db.query("select * from my_result(false)")).rows.length,
@@ -225,6 +261,11 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     1,
   );
   await db.query("select cancel_draw(true)");
+  assert.deepEqual(
+    (await db.query("select * from gift_items order by id")).rows,
+    giftsBefore,
+    "Cancelar preserva todos os campos dos presentes",
+  );
   assert.equal(
     (await db.query("select id from draws where status='active'")).rows.length,
     0,
