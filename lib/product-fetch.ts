@@ -1,6 +1,10 @@
 import "server-only";
 import { serverFetch } from "./transport";
-import { parseProduct, productUrl, ProductExtractionError } from "./product";
+import {
+  parseProductPreview,
+  productUrl,
+  ProductExtractionError,
+} from "./product";
 
 export async function extractProduct(rawUrl: string) {
   let url = productUrl(rawUrl);
@@ -26,17 +30,16 @@ export async function extractProduct(rawUrl: string) {
       url = productUrl(new URL(location, url).href);
       continue;
     }
-    if (!response.ok) {
+    const htmlResponse = /text\/html|application\/xhtml\+xml/i.test(
+      response.headers.get("content-type") || "",
+    );
+    if (!response.ok && !htmlResponse) {
       await response.body?.cancel();
       throw new ProductExtractionError(
         "A loja bloqueou a consulta automática ou o produto não está disponível. Você pode preencher o nome manualmente.",
       );
     }
-    if (
-      !/text\/html|application\/xhtml\+xml/i.test(
-        response.headers.get("content-type") || "",
-      )
-    ) {
+    if (!htmlResponse) {
       await response.body?.cancel();
       throw new ProductExtractionError(
         "Este link não aponta para uma página de produto.",
@@ -63,7 +66,7 @@ export async function extractProduct(rawUrl: string) {
       reader.releaseLock();
     }
     const html = Buffer.concat(chunks).toString("utf8");
-    return parseProduct(html, url.href);
+    return parseProductPreview(html, url.href, response.status);
   }
   throw new ProductExtractionError(
     "A loja fez muitos redirecionamentos. Use o link direto do produto.",

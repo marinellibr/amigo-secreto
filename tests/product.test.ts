@@ -5,6 +5,7 @@ import {
   parsePrice,
   productUrl,
   productImage,
+  parseProductPreview,
 } from "../lib/product";
 import { canExtract } from "../lib/product-limit";
 
@@ -55,8 +56,8 @@ test("Dados ausentes não viram preço zero nem foto inventada; bloqueios geram 
   assert.equal(parsePrice(""), null);
   assert.equal(parsePrice(-1), null);
   assert.equal(parsePrice("0,00"), 0);
-  assert.equal(parsePrice('$1,299.99'),1299.99);
-  assert.equal(parsePrice('R$ 1.299,99'),1299.99);
+  assert.equal(parsePrice("$1,299.99"), 1299.99);
+  assert.equal(parsePrice("R$ 1.299,99"), 1299.99);
 });
 test("Extração rejeita endereços privados, credenciais, portas e redirecionamentos fora das lojas", () => {
   for (const url of [
@@ -82,4 +83,88 @@ test("Limite de consultas por participante e janela", () => {
   for (let i = 0; i < 6; i++) assert.equal(canExtract("test-user", 1000), true);
   assert.equal(canExtract("test-user", 1001), false);
   assert.equal(canExtract("test-user", 61001), true);
+});
+test("Recupera foto sem exigir nome ou preço, inclusive em outros CDNs", () => {
+  const p = parseProduct(
+    '<meta property="OG:IMAGE" content="//cdn.shopify.com/s/files/presente.jpg">',
+    "https://havaianas.com.br/products/exemplo",
+  );
+  assert.equal(p.description, "");
+  assert.equal(p.price, null);
+  assert.equal(p.image_url, "https://cdn.shopify.com/s/files/presente.jpg");
+});
+test("Tenta todas as imagens de Open Graph e JSON-LD, não só a primeira", () => {
+  const html =
+    '<meta property="og:image" content="data:image/png;base64,x"><meta property="og:image" content="https://img.lojasrenner.com.br/item/foto.jpg">';
+  assert.equal(
+    parseProduct(html, "https://www.lojasrenner.com.br/p/exemplo").image_url,
+    "https://img.lojasrenner.com.br/item/foto.jpg",
+  );
+  const json = {
+    "@type": "Product",
+    name: "Produto",
+    image: ["javascript:bad", "https://cdn.shopify.com/imagem.jpg"],
+  };
+  assert.equal(
+    parseProduct(
+      `<script type="application/ld+json">${JSON.stringify(json)}</script>`,
+      "https://havaianas.com.br/",
+    ).image_url,
+    "https://cdn.shopify.com/imagem.jpg",
+  );
+});
+test("Lê alternativas de prévia Twitter, image_src, itemprop e JSON-LD de página", () => {
+  for (const html of [
+    '<meta name="twitter:image:src" content="/foto.jpg">',
+    '<link rel="image_src" href="/foto.jpg">',
+    '<meta itemprop="image" content="/foto.jpg">',
+    '<script type="application/ld+json">{"@type":"WebPage","primaryImageOfPage":{"@type":"ImageObject","url":"/foto.jpg"}}</script>',
+  ])
+    assert.equal(
+      parseProduct(html, "https://havaianas.com.br/products/exemplo").image_url,
+      "https://havaianas.com.br/foto.jpg",
+    );
+});
+test("Normaliza imagens HTTP públicas para HTTPS e mantém bloqueio a destinos locais", () => {
+  assert.equal(
+    productImage("http://cdn.shopify.com/foto.jpg"),
+    "https://cdn.shopify.com/foto.jpg",
+  );
+  for (const url of [
+    "https://127.0.0.1/foto.jpg",
+    "https://[::1]/foto.jpg",
+    "https://intranet/foto.jpg",
+    "https://x.local/foto.jpg",
+    "https://169.254.169.254/foto.jpg",
+    "https://user:senha@cdn.shopify.com/foto.jpg",
+  ])
+    assert.equal(productImage(url), null);
+});
+test("Recupera apenas imagem quando há erro HTTP e a página ainda fornece metadados", () => {
+  const p = parseProductPreview(
+    '<meta property="og:title" content="Indisponível"><meta property="og:image" content="https://cdn.shopify.com/foto.jpg">',
+    "https://havaianas.com.br/",
+    403,
+  );
+  assert.equal(p.description, "");
+  assert.ok(p.image_url);
+  assert.equal(p.price, null);
+  assert.throws(() =>
+    parseProductPreview(
+      "<title>Access denied</title>",
+      "https://havaianas.com.br/",
+      403,
+    ),
+  );
+});
+test("Aceita os domínios dos links da lista da Evelise", () => {
+  assert.equal(
+    productUrl("https://www.lojasrenner.com.br/p/produto/-/A-930094234-br.lr")
+      .hostname,
+    "www.lojasrenner.com.br",
+  );
+  assert.equal(
+    productUrl("https://havaianas.com.br/products/kit-presente").hostname,
+    "havaianas.com.br",
+  );
 });

@@ -31,6 +31,10 @@ export const shopHosts = [
   "www.aliexpress.com",
   "pt.aliexpress.com",
   "a.aliexpress.com",
+  "lojasrenner.com.br",
+  "www.lojasrenner.com.br",
+  "havaianas.com.br",
+  "www.havaianas.com.br",
 ];
 export function productUrl(value: string): URL {
   const url = new URL(value);
@@ -102,12 +106,27 @@ function productNode(
   }
   return null;
 }
-function imageValue(value: unknown, depth = 0): string | null {
-  if (depth > 10) return null;
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return imageValue(value[0], depth + 1);
+function imageValues(value: unknown, depth = 0): string[] {
+  if (depth > 10) return [];
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value))
+    return value.slice(0, 32).flatMap((v) => imageValues(v, depth + 1));
   const node = object(value);
-  return node ? imageValue(node.url || node.contentUrl, depth + 1) : null;
+  return node ? imageValues(node.url || node.contentUrl, depth + 1) : [];
+}
+function structuredImages(value: unknown, depth = 0): string[] {
+  if (depth > 10) return [];
+  if (Array.isArray(value))
+    return value.slice(0, 32).flatMap((v) => structuredImages(v, depth + 1));
+  const node = object(value);
+  if (!node) return [];
+  return [
+    ...imageValues(node.image),
+    ...imageValues(node.primaryImageOfPage),
+    ...["@graph", "mainEntity"].flatMap((key) =>
+      structuredImages(node[key], depth + 1),
+    ),
+  ].slice(0, 32);
 }
 export function parseProduct(
   html: string,
@@ -116,10 +135,12 @@ export function parseProduct(
 ): ProductMetadata {
   const $ = load(html);
   let node: Record<string, unknown> | null = null;
+  const documents: unknown[] = [];
   $('script[type="application/ld+json"]').each((_, el) => {
-    if (node) return;
     try {
-      node = productNode(JSON.parse($(el).text()));
+      const document = JSON.parse($(el).text());
+      if (!node) node = productNode(document);
+      if (documents.length < 32) documents.push(document);
     } catch {
       /* A page may contain other malformed metadata blocks. */
     }
@@ -127,13 +148,22 @@ export function parseProduct(
   const p = object(node);
   const rawOffers = p?.offers;
   const offer = object(Array.isArray(rawOffers) ? rawOffers[0] : rawOffers);
-  const meta = (key: string) =>
-    $(`meta[property="${key}"],meta[name="${key}"]`)
-      .first()
-      .attr("content")
-      ?.trim() || "";
+  const metadata = new Map<string, string[]>();
+  $("meta").each((_, el) => {
+    const key = (
+      $(el).attr("property") ||
+      $(el).attr("name") ||
+      $(el).attr("itemprop") ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    const value = $(el).attr("content")?.trim();
+    if (key && value) metadata.set(key, [...(metadata.get(key) || []), value]);
+  });
+  const meta = (key: string) => metadata.get(key)?.[0] || "";
   const clean = (v: string) => v.replace(/\s+/g, " ").trim();
-  const title = clean(
+  let title = clean(
     typeof p?.name === "string"
       ? p.name
       : $("#productTitle").first().text() ||
@@ -142,15 +172,11 @@ export function parseProduct(
           meta("twitter:title") ||
           $("title").text(),
   ).slice(0, 200);
-  if (
-    !title ||
+  const blocked =
     /robot check|captcha|access denied|acesso negado|verifique que voc[eê]|sorry.{0,10}something went wrong/i.test(
       title,
-    )
-  )
-    throw new ProductExtractionError(
-      "A loja não disponibilizou os dados deste produto. Preencha o nome manualmente; o link pode ser salvo normalmente.",
     );
+  if (blocked) title = "";
   const currencyValue = String(
     offer?.priceCurrency ||
       object(offer?.priceSpecification)?.priceCurrency ||
@@ -194,19 +220,54 @@ export function parseProduct(
         ? "USD"
         : null;
   }
-  if (!currency) price = null;
+  if (!currency || blocked) price = null;
+  const mainImages: string[] = [];
+  $(
+    '#landingImage, #imgTagWrapperId img, .ui-pdp-gallery__figure img, img[itemprop="image"]',
+  ).each((_, el) => {
+    for (const attr of ["data-old-hires", "data-src", "data-lazy-src", "src"]) {
+      const v = $(el).attr(attr);
+      if (v) mainImages.push(v);
+    }
+    const srcset = $(el).attr("srcset");
+    if (srcset)
+      mainImages.push(
+        ...srcset
+          .split(",")
+          .reverse()
+          .map((v) => v.trim().replace(/\s+\d+(?:\.\d+)?[wx]$/, "")),
+      );
+    try {
+      const dynamic = object(
+        JSON.parse($(el).attr("data-a-dynamic-image") || "null"),
+      );
+      if (dynamic) mainImages.push(...Object.keys(dynamic));
+    } catch {
+      /* Optional image metadata. */
+    }
+  });
   const image =
     [
-      imageValue(p?.image),
-      meta("og:image:secure_url"),
-      meta("og:image"),
-      meta("twitter:image"),
-      $("#landingImage").attr("data-old-hires"),
-      $("#landingImage").attr("src"),
+      ...imageValues(p?.image),
+      ...(metadata.get("og:image:secure_url") || []),
+      ...(metadata.get("og:image") || []),
+      ...(metadata.get("og:image:url") || []),
+      ...(metadata.get("twitter:image") || []),
+      ...(metadata.get("twitter:image:src") || []),
+      ...(metadata.get("image") || []),
+      ...$('link[rel="image_src"]')
+        .map((_, el) => $(el).attr("href") || "")
+        .get(),
+      ...mainImages,
+      ...documents.flatMap((d) => structuredImages(d)),
     ]
       .filter((v): v is string => typeof v === "string")
       .map((v) => productImage(v, url))
       .find((v) => v !== null) ?? null;
+  if (!title && !image)
+    throw new ProductExtractionError(
+      "A página não disponibilizou nome nem imagem do produto. Você pode preencher o nome manualmente.",
+    );
   return {
     description: title,
     image_url: image,
@@ -215,4 +276,19 @@ export function parseProduct(
     url,
     checked_at: now.toISOString(),
   };
+}
+export function parseProductPreview(
+  html: string,
+  url: string,
+  status = 200,
+): ProductMetadata {
+  const product = parseProduct(html, url);
+  if (status < 200 || status >= 300) {
+    if (product.image_url)
+      return { ...product, description: "", price: null, currency: null };
+    throw new ProductExtractionError(
+      "A loja bloqueou a consulta e não forneceu uma imagem de prévia. Preencha o nome manualmente.",
+    );
+  }
+  return product;
 }

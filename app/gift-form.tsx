@@ -97,7 +97,7 @@ export function GiftForm({
   const descriptionRef = useRef(description);
   const nameEdited = useRef(Boolean(editing?.description));
   descriptionRef.current = description;
-  const skipInitial = useRef(editing?.url || "");
+  const skipInitial = useRef(editing?.image_url ? editing?.url || "" : "");
   useEffect(() => {
     if (url === skipInitial.current && retry === 0) return;
     if (!url.trim()) {
@@ -127,14 +127,29 @@ export function GiftForm({
         if (!response.ok)
           throw new Error(data.error || "Não foi possível consultar a loja.");
         const result = data.product as ProductMetadata;
-        setProduct(result);
+        setProduct((previous) => ({
+          ...result,
+          image_url: result.image_url ?? previous?.image_url ?? null,
+          price: result.price ?? previous?.price ?? null,
+          currency:
+            result.price != null
+              ? result.currency
+              : (previous?.currency ?? null),
+        }));
         setApplied(true);
-        if (!nameEdited.current || !descriptionRef.current.trim())
+        if (
+          result.description &&
+          (!nameEdited.current || !descriptionRef.current.trim())
+        )
           setDescription(result.description);
         setNotice(
-          result.price != null
-            ? "Dados encontrados! Confira o nome, a foto e o preço antes de adicionar."
-            : "Encontrei dados da página, mas ela não informou o preço. Confira a sugestão antes de adicionar.",
+          !result.description && result.image_url
+            ? descriptionRef.current.trim()
+              ? "Encontrei a imagem. Confira antes de salvar."
+              : "Encontrei a imagem. Preencha o nome do presente para adicionar."
+            : result.price != null
+              ? "Dados encontrados! Confira o nome, a foto e o preço antes de adicionar."
+              : "Encontrei dados da página, mas ela não informou o preço. Confira a sugestão antes de adicionar.",
         );
       } catch (error) {
         if (!controller.signal.aborted)

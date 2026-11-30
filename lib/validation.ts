@@ -12,6 +12,7 @@ export const giftSchema = z.object({
     .string()
     .max(2048)
     .refine((v) => productImage(v) !== null)
+    .transform((v) => productImage(v)!)
     .nullable()
     .optional(),
   price: z.number().finite().min(0).max(99999999.99).nullable().optional(),
