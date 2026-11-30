@@ -18,11 +18,27 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     ),
   );
   type P = { id: string; name: string };
-  await db.exec(await readFile(new URL('../supabase/migrations/002_service_access.sql', import.meta.url), 'utf8'));
-  await db.exec('alter role service_role bypassrls; set role service_role');
-  assert.equal((await db.query('select * from participants')).rows.length, 11);
-  await assert.rejects(db.query("update participants set is_admin=false where is_admin"));
-  await db.exec('reset role');
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/002_service_access.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/003_product_metadata.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec("alter role service_role bypassrls; set role service_role");
+  assert.equal((await db.query("select * from participants")).rows.length, 11);
+  await assert.rejects(
+    db.query("update participants set is_admin=false where is_admin"),
+  );
+  await db.exec("reset role");
   const rows = (
     await db.query<P>("select id,name from participants order by name")
   ).rows;
@@ -36,6 +52,25 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     bu = "10000000-0000-4000-8000-000000000002",
     cu = "10000000-0000-4000-8000-000000000003";
   await db.query("insert into auth.users values ($1),($2),($3)", [au, bu, cu]);
+  await db.query(
+    "insert into gift_items(participant_id,description,image_url,price,currency) values($1,'Produto com metadados','https://m.media-amazon.com/exemplo.jpg',59.90,'BRL')",
+    [admin],
+  );
+  const metadata = (
+    await db.query<{ price: string; image_url: string }>(
+      "select price,image_url from gift_items where participant_id=$1",
+      [admin],
+    )
+  ).rows[0];
+  assert.equal(Number(metadata.price), 59.9);
+  assert.ok(metadata.image_url);
+  await assert.rejects(
+    db.query(
+      "insert into gift_items(participant_id,description,price) values($1,'Preço inválido',-1)",
+      [admin],
+    ),
+  );
+  await db.query("delete from gift_items where participant_id=$1", [admin]);
   await db.query("update participants set auth_user_id=$1 where id=$2", [
     au,
     admin,

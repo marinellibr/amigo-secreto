@@ -634,6 +634,82 @@ aside nav a.selected {
 .gift-row > div {
   min-width: 0;
 }
+.field-help,
+.extract-notice,
+.extract-status {
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.field-help {
+  margin: -8px 0 16px;
+}
+.extract-notice:empty {
+  display: none;
+}
+.extract-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+}
+.product-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: #f3f5ee;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.product-preview > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.product-preview small {
+  display: block;
+  color: var(--muted);
+}
+.product-photo {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  object-fit: contain;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.preview-photo {
+  width: 80px;
+  height: 80px;
+  flex-basis: 80px;
+}
+.product-price {
+  color: var(--green);
+  font-weight: 600;
+  margin: 8px 0;
+}
+.product-price small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.person-gifts .product-price {
+  color: var(--green);
+}
+.person-gifts .product-photo {
+  margin-bottom: 8px;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .gift-row strong {
   font-size: 1rem;
   font-weight: 500;
@@ -1051,6 +1127,9 @@ aside nav a.selected {
     color: var(--green);
   }
   .inline-form {
+    flex-wrap: wrap;
+  }
+  .product-preview {
     flex-wrap: wrap;
   }
   .inline-form input {

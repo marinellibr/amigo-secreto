@@ -71,3 +71,19 @@ Validação integrada manual: abra Luiz e Sabrina em perfis distintos; crie a se
 4. Publique e valide login, presentes e revelação em dois perfis. Use HTTPS; não ative cache compartilhado nas rotas autenticadas.
 
 Publicação, criação do projeto Supabase e fornecimento dos segredos dependem do organizador. O código não contém credenciais e não provisiona serviços externos automaticamente.
+
+## Preenchimento automático de presentes por link
+
+Execute também `supabase/migrations/003_product_metadata.sql` uma vez no SQL Editor antes de publicar esta funcionalidade. Ela adiciona foto, preço, moeda e data de consulta como campos opcionais; preserva presentes existentes e RLS.
+
+Cole um link no campo do presente: após uma pequena pausa, o servidor consulta a página e lê JSON-LD (`Product`/`Offer`), Open Graph e, para Amazon e Mercado Livre, seletores do produto. A prévia não é salva automaticamente. Confira e ajuste o nome; é possível remover foto/preço e cadastrar manualmente. O preço é uma referência da consulta, sem garantia de estoque, frete, descontos, parcelamento ou atualização posterior.
+
+**Não existe dependência de Codex, ChatGPT ou qualquer IA em execução.** A extração é código TypeScript com Cheerio dentro do próprio Next.js. Não requer chave de IA, extensão no navegador ou API paga.
+
+Lojas aceitas: Amazon Brasil/EUA, Mercado Livre Brasil, Magalu, KaBuM!, Americanas, Shopee Brasil e AliExpress. As últimas usam os metadados padrão fornecidos pela página. Links curtos só funcionam se seus redirecionamentos permanecerem nos domínios permitidos. Para outras lojas, o link e o nome continuam podendo ser salvos manualmente; ampliar a extração exige revisar `shopHosts` em `lib/product.ts` e `imageHosts` em `lib/product-image.ts`.
+
+Algumas lojas bloqueiam consultas de servidores ou entregam dados apenas por JavaScript. Nesses casos a aplicação informa a indisponibilidade, sem inventar nome, foto ou preço. Não executamos JavaScript da loja nem contornamos captchas. Para uma integração comercial com maior garantia, a alternativa é avaliar as APIs oficiais de afiliados da Amazon e do Mercado Livre, que podem exigir credenciamento e credenciais próprias; não são necessárias para este modo de metadados.
+
+As consultas exigem sessão e participante ativo; têm limite de frequência por usuário/instância, timeout de 10 segundos, corpo de no máximo 2 MB e até quatro redirecionamentos. Não enviam cookies nem chaves Supabase às lojas. Apenas HTTPS e domínios aprovados são aceitos, inclusive após redirecionamento; destinos internos e URLs com credenciais são rejeitados. Imagens são restritas a CDNs conhecidos, carregadas sem referrer e com fallback se indisponíveis. Nenhum HTML externo é renderizado na aplicação.
+
+Em redes restritas, libere os hosts necessários de `shopHosts`. Isso vale para o ambiente de desenvolvimento; a funcionalidade na Vercel roda no servidor da Vercel e não usa nem depende do ambiente Codex. Testes de parser usam HTML de teste, e os testes de prévia no navegador interceptam apenas a extração, sem salvar produtos de teste no banco real. Eles não comprovam disponibilidade contínua das lojas reais.

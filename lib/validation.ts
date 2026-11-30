@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { productImage } from "./product";
 export const giftSchema = z.object({
   description: z.string().trim().min(1).max(200),
   url: z
@@ -7,6 +8,14 @@ export const giftSchema = z.object({
       z.url().refine((v) => ["http:", "https:"].includes(new URL(v).protocol)),
     ])
     .default(""),
+  image_url: z
+    .string()
+    .max(2048)
+    .refine((v) => productImage(v) !== null)
+    .nullable()
+    .optional(),
+  price: z.number().finite().min(0).max(99999999.99).nullable().optional(),
+  currency: z.enum(["BRL", "USD", "EUR"]).nullable().optional(),
 });
 export const nameSchema = z.string().trim().min(1).max(80);
 export const uuid = z.uuid();

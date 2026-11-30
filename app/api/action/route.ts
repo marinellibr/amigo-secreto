@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, service } from "@/lib/supabase";
 import { giftSchema, nameSchema, uuid } from "@/lib/validation";
-import { sameOrigin } from '@/lib/origin';
+import { sameOrigin } from "@/lib/origin";
+import { extractProduct } from "@/lib/product-fetch";
+import { canExtract } from "@/lib/product-limit";
+import { ProductExtractionError } from "@/lib/product";
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req))
     return NextResponse.json({ error: "Origem inválida." }, { status: 403 });
@@ -27,6 +30,27 @@ export async function POST(req: NextRequest) {
         { status: 401 },
       );
     const b = await req.json();
+    if (b.action === "gift-extract") {
+      if (typeof b.url !== "string" || b.url.length > 2048)
+        return NextResponse.json(
+          { error: "Informe um link de produto válido." },
+          { status: 400 },
+        );
+      if (!canExtract(user.id))
+        return NextResponse.json(
+          { error: "Aguarde um minuto antes de consultar outros produtos." },
+          { status: 429 },
+        );
+      try {
+        return NextResponse.json({ product: await extractProduct(b.url) });
+      } catch (error) {
+        const message =
+          error instanceof ProductExtractionError
+            ? error.message
+            : "Não foi possível consultar a loja agora. Preencha o nome manualmente ou tente novamente.";
+        return NextResponse.json({ error: message }, { status: 422 });
+      }
+    }
     let result;
     if (b.action === "reveal") {
       result = await client.rpc("my_result", { p_reveal: true });
@@ -42,6 +66,9 @@ export async function POST(req: NextRequest) {
       const parsed = giftSchema.safeParse({
         description: b.description,
         url: b.url,
+        image_url: b.image_url,
+        price: b.price,
+        currency: b.currency,
       });
       if (!parsed.success)
         return NextResponse.json(
@@ -55,6 +82,12 @@ export async function POST(req: NextRequest) {
         ...parsed.data,
         url: parsed.data.url || null,
         participant_id: me.id,
+        ...(parsed.data.price !== undefined
+          ? {
+              price_checked_at:
+                parsed.data.price !== null ? new Date().toISOString() : null,
+            }
+          : {}),
       };
       result = b.id
         ? await client

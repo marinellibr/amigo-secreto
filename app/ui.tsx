@@ -2,7 +2,8 @@
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { participantInitials } from '@/lib/initials';
+import { participantInitials } from "@/lib/initials";
+import { GiftForm, GiftImage, GiftPrice, type GiftData } from "./gift-form";
 import {
   Gift,
   TreePine,
@@ -29,12 +30,7 @@ type Participant = {
   revealed?: boolean;
   gifts?: number;
 };
-type GiftItem = {
-  id: string;
-  participant_id: string;
-  description: string;
-  url: string | null;
-};
+type GiftItem = GiftData;
 type Draw = { status: string; version: number; created_at: string };
 async function request(path: string, body: unknown) {
   const res = await fetch(path, {
@@ -362,24 +358,6 @@ export function Dashboard({
       }
     });
   }
-  function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    action(
-      {
-        action: "gift-save",
-        id: editing?.id,
-        description: f.get("description"),
-        url: f.get("url"),
-      },
-      editing ? "Presente atualizado." : "Presente adicionado à sua lista.",
-      () => {
-        setEditing(null);
-        form.reset();
-      },
-    );
-  }
   return (
     <Shell me={me}>
       <div className="heading">
@@ -462,41 +440,24 @@ export function Dashboard({
             <Plus size={19} />
             {editing ? "Editar sugestão" : "O que você gostaria de ganhar?"}
           </h3>
-          <form key={editing?.id || "new"} onSubmit={save}>
-            <label htmlFor="description">Nome ou descrição do presente</label>
-            <input
-              id="description"
-              name="description"
-              maxLength={200}
-              required
-              defaultValue={editing?.description || ""}
-              placeholder="Ex.: um livro de ficção, camiseta tamanho M…"
-            />
-            <label htmlFor="url">
-              Link do presente <span>(opcional)</span>
-            </label>
-            <input
-              id="url"
-              name="url"
-              type="url"
-              maxLength={2048}
-              defaultValue={editing?.url || ""}
-              placeholder="https://"
-            />
-            <button disabled={pending} className="primary wide">
-              <Plus size={17} />
-              {editing ? "Salvar alteração" : "Adicionar à minha lista"}
-            </button>
-            {editing && (
-              <button
-                type="button"
-                className="quiet wide"
-                onClick={() => setEditing(null)}
-              >
-                Cancelar edição
-              </button>
-            )}
-          </form>
+          <GiftForm
+            key={editing?.id || "new"}
+            editing={editing}
+            pending={pending}
+            onCancel={() => setEditing(null)}
+            onSave={(body, done) =>
+              action(
+                { action: "gift-save", ...body },
+                editing
+                  ? "Presente atualizado."
+                  : "Presente adicionado à sua lista.",
+                () => {
+                  setEditing(null);
+                  done();
+                },
+              )
+            }
+          />
         </section>
         <section className="card gift-list">
           <h3>
@@ -512,11 +473,10 @@ export function Dashboard({
           )}
           {mine.map((g) => (
             <article className="gift-row" key={g.id}>
-              <span className="gift-mini">
-                <Gift size={19} />
-              </span>
+              <GiftImage url={g.image_url} />
               <div>
                 <strong>{g.description}</strong>
+                <GiftPrice gift={g} />
                 <GiftLink url={g.url} />
                 <div className="row-actions">
                   <button disabled={pending} onClick={() => setEditing(g)}>
@@ -560,7 +520,9 @@ export function Dashboard({
           {participants.map((p) => (
             <details className="card person" key={p.id}>
               <summary>
-                <span className="avatar" aria-hidden="true">{participantInitials(p.name)}</span>
+                <span className="avatar" aria-hidden="true">
+                  {participantInitials(p.name)}
+                </span>
                 <span>
                   {p.name}
                   <small>
@@ -575,7 +537,9 @@ export function Dashboard({
                   .filter((g) => g.participant_id === p.id)
                   .map((g) => (
                     <div key={g.id}>
+                      <GiftImage url={g.image_url} />
                       <p>{g.description}</p>
+                      <GiftPrice gift={g} />
                       <GiftLink url={g.url} />
                     </div>
                   ))}
@@ -771,7 +735,9 @@ export function Admin({
         {participants.map((p) => (
           <article className="card admin-person" key={p.id}>
             <h3>
-              <span className="avatar" aria-hidden="true">{participantInitials(p.name)}</span>
+              <span className="avatar" aria-hidden="true">
+                {participantInitials(p.name)}
+              </span>
               {p.name}
               {p.is_admin && <ShieldCheck size={16} />}
             </h3>
