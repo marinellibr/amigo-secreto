@@ -36,6 +36,8 @@ export const shopHosts = [
   "www.lojasrenner.com.br",
   "havaianas.com.br",
   "www.havaianas.com.br",
+  "tf.com.br",
+  "www.tf.com.br",
 ];
 export function productUrl(value: string): URL {
   const url = new URL(value);
@@ -235,6 +237,9 @@ export function parseProduct(
       ? p.name
       : $("#productTitle").first().text() ||
           $("h1.ui-pdp-title").first().text() ||
+          $('h1[itemprop="name"], .vtex-store-components-3-x-productBrand')
+            .first()
+            .text() ||
           meta("og:title") ||
           meta("twitter:title") ||
           $("title").text(),
@@ -249,6 +254,7 @@ export function parseProduct(
       object(offer?.priceSpecification)?.priceCurrency ||
       meta("product:price:currency") ||
       meta("og:price:currency") ||
+      meta("pricecurrency") ||
       "",
   ).toUpperCase();
   let currency: ProductMetadata["currency"] = ["BRL", "USD", "EUR"].includes(
@@ -263,6 +269,7 @@ export function parseProduct(
       offer?.lowPrice,
       meta("product:price:amount"),
       meta("og:price:amount"),
+      meta("price"),
     ]
       .map(parsePrice)
       .find((v) => v !== null) ?? null;
@@ -275,9 +282,14 @@ export function parseProduct(
     const ml = $(".ui-pdp-price__second-line .andes-money-amount").first();
     const fraction = ml.find(".andes-money-amount__fraction").first().text();
     const cents = ml.find(".andes-money-amount__cents").first().text();
-    price = parsePrice(
-      amazon || (fraction ? `${fraction},${cents || "00"}` : ""),
-    );
+    price =
+      [
+        amazon,
+        fraction ? `${fraction},${cents || "00"}` : "",
+        $(".vtex-product-price-1-x-sellingPriceValue").first().text(),
+      ]
+        .map(parsePrice)
+        .find((v) => v !== null) ?? null;
   }
   if (price !== null && !currency) {
     const host = new URL(url).hostname;
@@ -290,7 +302,7 @@ export function parseProduct(
   if (!currency || blocked) price = null;
   const mainImages: string[] = [];
   $(
-    '#landingImage, #imgTagWrapperId img, .ui-pdp-gallery__figure img, img[itemprop="image"]',
+    '#landingImage, #imgTagWrapperId img, .ui-pdp-gallery__figure img, img[itemprop="image"], .vtex-store-components-3-x-productImageTag',
   ).each((_, el) => {
     for (const attr of ["data-old-hires", "data-src", "data-lazy-src", "src"]) {
       const v = $(el).attr(attr);

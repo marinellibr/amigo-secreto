@@ -80,7 +80,7 @@ Cole um link no campo do presente: após uma pequena pausa, o formulário pede a
 
 **Não existe dependência de Codex, ChatGPT ou qualquer IA em execução.** A extração é código TypeScript com Cheerio dentro do próprio Next.js. Não requer chave de IA, extensão no navegador ou API paga.
 
-Lojas aceitas: Amazon Brasil/EUA, Mercado Livre Brasil, Magalu, KaBuM!, Americanas, Shopee Brasil, AliExpress, Renner e Havaianas. As últimas usam os metadados padrão fornecidos pela página. Links curtos só funcionam se seus redirecionamentos permanecerem nos domínios permitidos. Para outras lojas, o link e o nome continuam podendo ser salvos manualmente; ampliar a leitura de páginas exige revisar `shopHosts` em `lib/product.ts`.
+Lojas aceitas: Amazon Brasil/EUA, Mercado Livre Brasil, Magalu, KaBuM!, Americanas, Shopee Brasil, AliExpress, Renner, Havaianas e Track&Field (`tf.com.br`). As últimas usam os metadados padrão fornecidos pela página; microdados de produto e seletores de nome, preço e imagem do VTEX também são reconhecidos. Links curtos só funcionam se seus redirecionamentos permanecerem nos domínios permitidos. Para outras lojas, o link e o nome continuam podendo ser salvos manualmente; ampliar a leitura de páginas exige revisar `shopHosts` em `lib/product.ts`.
 
 Algumas lojas bloqueiam consultas de servidores ou entregam dados apenas por JavaScript. Nesses casos a aplicação informa a indisponibilidade, sem inventar nome, foto ou preço. Não executamos JavaScript da loja nem contornamos captchas. Para uma integração comercial com maior garantia, a alternativa é avaliar as APIs oficiais de afiliados da Amazon e do Mercado Livre, que podem exigir credenciamento e credenciais próprias; não são necessárias para este modo de metadados.
 

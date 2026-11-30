@@ -214,3 +214,39 @@ test("Shopee: usa imagem e preço apenas do produto com os IDs solicitados", () 
   );
   assert.equal(parseShopeeItem({ error: 1, data }, url), null);
 });
+test("Track&Field: aceita o link informado e lê microdados de nome, imagem e preço", () => {
+  const url = "https://www.tf.com.br/necessaire-rolinho-misso-tfa830051/p";
+  assert.equal(productUrl(url).href, url);
+  assert.equal(
+    productUrl(url.replace("www.tf.com.br", "tf.com.br")).hostname,
+    "tf.com.br",
+  );
+  const p = parseProduct(
+    '<h1 itemprop="name">Necessaire Rolinho Misso</h1><meta itemprop="price" content="119.90"><meta itemprop="priceCurrency" content="BRL"><meta property="og:image" content="https://loja.vtexassets.com/arquivos/ids/123/necessaire.jpg">',
+    url,
+  );
+  assert.equal(p.description, "Necessaire Rolinho Misso");
+  assert.equal(p.price, 119.9);
+  assert.equal(p.currency, "BRL");
+  assert.equal(
+    p.image_url,
+    "https://loja.vtexassets.com/arquivos/ids/123/necessaire.jpg",
+  );
+});
+test("Track&Field: alternativa VTEX e imagem sem outros dados", () => {
+  const url = "https://www.tf.com.br/necessaire-rolinho-misso-tfa830051/p";
+  const p = parseProduct(
+    '<span class="vtex-store-components-3-x-productBrand">Necessaire</span><span class="vtex-product-price-1-x-sellingPriceValue">R$ 119,90</span><img class="vtex-store-components-3-x-productImageTag" src="https://loja.vtexassets.com/foto.jpg">',
+    url,
+  );
+  assert.equal(p.description, "Necessaire");
+  assert.equal(p.price, 119.9);
+  assert.ok(p.image_url);
+  const imageOnly = parseProduct(
+    '<meta property="og:image" content="https://loja.vtexassets.com/foto.jpg">',
+    url,
+  );
+  assert.equal(imageOnly.description, "");
+  assert.ok(imageOnly.image_url);
+  assert.throws(() => productUrl("https://www.tf.com.br.evil.example/produto"));
+});
