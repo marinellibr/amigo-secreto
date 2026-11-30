@@ -3,7 +3,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
     <main className="content">
       <section className="card">
-        <h1>Não foi possível abrir seu cantinho</h1>
+        <h1>Não foi possível carregar a página</h1>
         <p>
           Tente novamente em alguns instantes. Se o problema continuar, peça ao
           Luiz para verificar a configuração.

@@ -6,8 +6,6 @@ import { participantInitials } from "@/lib/initials";
 import { GiftForm, GiftImage, GiftPrice, type GiftData } from "./gift-form";
 import {
   Gift,
-  TreePine,
-  Star,
   LogOut,
   LayoutDashboard,
   Users,
@@ -17,9 +15,6 @@ import {
   ExternalLink,
   Pencil,
   Trash2,
-  Sparkles,
-  Check,
-  Heart,
 } from "lucide-react";
 type Participant = {
   id: string;
@@ -48,17 +43,8 @@ function Brand() {
       <span className="brand-icon">
         <Gift size={25} />
       </span>
-      <span>
-        entre laços<small>AMIGO SECRETO DA FAMÍLIA</small>
-      </span>
+      <span>Amigo Secreto</span>
     </span>
-  );
-}
-function Footer() {
-  return (
-    <footer>
-      Feito de carinho, guardado em segredo. <Heart size={13} /> Feliz Natal!
-    </footer>
   );
 }
 export function Login({
@@ -96,54 +82,14 @@ export function Login({
     <div className="login-page">
       <header className="login-header">
         <Brand />
-        <span className="eyebrow">
-          <Star size={14} /> UMA TRADIÇÃO CHEIA DE AFETO
-        </span>
       </header>
       <main className="login-grid">
-        <section className="welcome">
-          <div className="tag">
-            <TreePine size={16} /> NOSSO AMIGO SECRETO
-          </div>
-          <h1>
-            O melhor presente
-            <br />é estar <em>juntos.</em>
-          </h1>
-          <p>
-            Um pouquinho de mistério, uma boa dose de carinho e uma surpresa
-            feita para quem a gente ama.
-          </p>
-          <div className="gift-art" aria-hidden="true">
-            <Star className="art-star" />
-            <div className="pine">
-              <TreePine size={155} strokeWidth={1} />
-            </div>
-            <div className="present big">
-              <Gift size={105} strokeWidth={1} />
-            </div>
-            <div className="present small">
-              <Gift size={65} strokeWidth={1} />
-            </div>
-            <span className="art-note">de alguém que te quer bem ♡</span>
-          </div>
-          <div className="welcome-note">
-            <ShieldCheck size={19} />
-            <span>
-              Seu segredo fica seguro.
-              <br />
-              <small>Só você descobre quem tirou.</small>
-            </span>
-          </div>
-        </section>
         <section className="login-card">
-          <span className="circle-icon">
-            <Gift size={26} />
-          </span>
-          <h2>Que bom ter você aqui!</h2>
-          <p>Encontre seu nome e entre nessa surpresa.</p>
+          <h1>Entrar</h1>
+          <p>Selecione seu nome para entrar ou criar sua senha.</p>
           {setup ? (
             <div className="notice">
-              <strong>Estamos preparando a nossa festa</strong>
+              <strong>Configuração pendente</strong>
               <p>
                 O Supabase ainda precisa ser conectado. Siga as instruções do
                 README para ativar participantes, senhas e sorteios reais.
@@ -151,7 +97,7 @@ export function Login({
             </div>
           ) : (
             <form onSubmit={submit}>
-              <label htmlFor="participant">Quem é você?</label>
+              <label htmlFor="participant">Seu nome</label>
               <select
                 id="participant"
                 value={selected}
@@ -213,13 +159,8 @@ export function Login({
               </p>
             </form>
           )}
-          <div className="card-bottom">
-            <Star size={14} /> Cada nome, uma história. Cada presente, um
-            carinho.
-          </div>
         </section>
       </main>
-      <Footer />
     </div>
   );
 }
@@ -237,11 +178,10 @@ function Shell({
     <div className="app-shell">
       <aside>
         <Brand />
-        <div className="aside-caption">UM NATAL PARA LEMBRAR</div>
         <nav>
           <Link className={!admin ? "selected" : ""} href="/dashboard">
             <LayoutDashboard size={19} />
-            Meu cantinho
+            Meu painel
           </Link>
           <Link href="/dashboard#listas">
             <Gift size={19} />
@@ -254,19 +194,10 @@ function Shell({
             </Link>
           )}
         </nav>
-        <div className="aside-bottom">
-          <TreePine size={36} />
-          <p>
-            O carinho é de todos.
-            <br />O segredo é só seu.
-          </p>
-        </div>
       </aside>
       <div className="app-body">
         <header className="topbar">
-          <span>
-            <Star size={15} /> A magia está nos detalhes
-          </span>
+          <span>{me.name}</span>
           <button
             className="quiet"
             onClick={async () => {
@@ -280,7 +211,6 @@ function Shell({
           </button>
         </header>
         <main className="content">{children}</main>
-        <Footer />
       </div>
       <nav className="mobile-nav">
         <Link href="/dashboard">
@@ -362,31 +292,18 @@ export function Dashboard({
     <Shell me={me}>
       <div className="heading">
         <div>
-          <div className="eyebrow">NOSSO ENCONTRO, NOSSAS SURPRESAS</div>
-          <h1>
-            Olá, {me.name} <span className="wave">✦</span>
-          </h1>
-          <p>Seu cantinho para espalhar carinho neste Natal.</p>
+          <h1>Meu painel</h1>
         </div>
-        <span className="tag">
-          <TreePine size={16} /> Natal em família
-        </span>
       </div>
       <section className="reveal-card">
         <div className="reveal-content">
-          <span className="eyebrow">UM SEGREDO GUARDADO COM CARINHO</span>
           <h2>Quem eu tirei?</h2>
-          <p>
-            {active
-              ? "A surpresa já está esperando por você."
-              : "Assim que o sorteio estiver pronto, sua surpresa aparece aqui."}
-          </p>
+          {active && !result && <p>O sorteio está disponível.</p>}
           {active ? (
             result ? (
               <div className="revealed" key={result}>
-                <Sparkles />
+                <Gift />
                 <span className="recipient-name">{result}</span>
-                <small>Prepare um presente cheio de carinho!</small>
               </div>
             ) : (
               <button
@@ -407,7 +324,7 @@ export function Dashboard({
               >
                 <Gift size={18} />
                 {pending
-                  ? "Abrindo sua surpresa…"
+                  ? "Carregando resultado…"
                   : "Revelar meu amigo secreto"}
               </button>
             )
@@ -419,16 +336,10 @@ export function Dashboard({
             </span>
           )}
         </div>
-        <div className="secret-gift" aria-hidden="true">
-          <Star size={24} />
-          <Gift size={118} strokeWidth={1} />
-          <span>para você</span>
-        </div>
       </section>
       <div className="section-heading">
         <div>
           <h2>Minha lista de presentes</h2>
-          <p>Dê uma ajudinha para quem quer te surpreender.</p>
         </div>
         <span className="count">
           {mine.length} {mine.length === 1 ? "sugestão" : "sugestões"}
@@ -438,7 +349,7 @@ export function Dashboard({
         <section className="card">
           <h3>
             <Plus size={19} />
-            {editing ? "Editar sugestão" : "O que você gostaria de ganhar?"}
+            {editing ? "Editar presente" : "Adicionar presente"}
           </h3>
           <GiftForm
             key={editing?.id || "new"}
@@ -467,8 +378,7 @@ export function Dashboard({
           {!mine.length && (
             <div className="empty">
               <Gift size={32} />
-              <p>Sua lista ainda está esperando o primeiro desejo.</p>
-              <small>Adicione uma sugestão ao lado.</small>
+              <p>Nenhum presente cadastrado.</p>
             </div>
           )}
           {mine.map((g) => (
@@ -509,7 +419,6 @@ export function Dashboard({
         <div className="section-heading">
           <div>
             <h2>Listas de presentes</h2>
-            <p>Pequenas pistas para acertar no carinho.</p>
           </div>
           <span className="count">
             <Users size={14} />
@@ -619,9 +528,7 @@ export function Admin({
     <Shell me={me} admin>
       <div className="heading">
         <div>
-          <div className="eyebrow">TUDO PRONTO PARA A NOSSA FESTA</div>
           <h1>Administração</h1>
-          <p>Cuide dos detalhes. A surpresa continua em segredo.</p>
         </div>
         <span className="tag">
           <ShieldCheck size={16} /> Acesso de Luiz
@@ -651,7 +558,7 @@ export function Admin({
       </div>
       <section className="card draw-admin">
         <h2>
-          <Sparkles size={23} /> A hora da surpresa
+          <Gift size={23} /> Sorteio
         </h2>
         <p>
           {draw
@@ -814,7 +721,7 @@ export function Admin({
             aria-labelledby="draw-title"
           >
             <h2 id="draw-title">
-              {draw ? "Refazer o sorteio?" : "Preparar as surpresas?"}
+              {draw ? "Refazer o sorteio?" : "Realizar sorteio?"}
             </h2>
             <p>
               Todos os {active.length} participantes ativos receberão uma nova
@@ -845,7 +752,7 @@ export function Admin({
                     confirmation: f.get("confirmation"),
                     second: true,
                   },
-                  "Sorteio realizado! Cada segredo está guardado com segurança.",
+                  "Sorteio realizado.",
                 );
               }}
             >

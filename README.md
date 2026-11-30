@@ -1,4 +1,4 @@
-# Entre Laços — Amigo Secreto da família
+# Amigo Secreto
 
 Aplicação Next.js (App Router), TypeScript, Tailwind e Supabase. Interface em português, mobile first, sem resultados simulados. Requer Node.js 22 ou superior e npm. Não há API externa separada.
 

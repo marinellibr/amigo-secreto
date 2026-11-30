@@ -11,7 +11,7 @@ export async function extractProduct(rawUrl: string) {
       redirect: "manual",
       signal,
       headers: {
-        "User-Agent": "EntreLacos/1.0 (product preview)",
+        "User-Agent": "AmigoSecreto/1.0 (product preview)",
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "pt-BR,pt;q=0.9",
       },

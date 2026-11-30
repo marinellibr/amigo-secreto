@@ -10,7 +10,9 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
     "Requer Supabase real e administrador provisionado.",
   );
   await page.goto("/");
-  await page.getByLabel("Quem é você?").selectOption({ label: "Luiz" });
+  await page
+    .getByLabel("Seu nome", { exact: true })
+    .selectOption({ label: "Luiz" });
   await page
     .getByLabel("Sua senha", { exact: true })
     .fill(process.env.ADMIN_INITIAL_PASSWORD!);
@@ -24,7 +26,9 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
   if (await passwordField.isVisible()) await passwordField.fill("");
   expect(response.status()).toBe(200);
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: /Olá, Luiz/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meu painel", exact: true }),
+  ).toBeVisible();
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
@@ -48,7 +52,9 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
     ).toHaveText(initials);
   }
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Olá, Luiz/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meu painel", exact: true }),
+  ).toBeVisible();
   const state = await page.context().storageState();
   expect(
     state.cookies.some(
@@ -60,7 +66,7 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
     const reopenedPage = await reopened.newPage();
     await reopenedPage.goto("http://127.0.0.1:3000/dashboard");
     await expect(
-      reopenedPage.getByRole("heading", { name: /Olá, Luiz/ }),
+      reopenedPage.getByRole("heading", { name: "Meu painel", exact: true }),
     ).toBeVisible();
   } finally {
     await reopened.close();
@@ -72,11 +78,6 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    expect(
-      await page
-        .locator(".reveal-content p")
-        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-    ).toBeGreaterThanOrEqual(16);
     expect(
       await page
         .locator("#description")

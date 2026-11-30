@@ -4,7 +4,7 @@ for (const width of [320, 375, 390, 768, 1024, 1440])
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Que bom ter você aqui!" }),
+      page.getByRole("heading", { name: "Entrar", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
