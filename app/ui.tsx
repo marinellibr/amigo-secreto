@@ -11,6 +11,7 @@ import {
   type GiftData,
 } from "./gift-form";
 import { DrawResult, type Recipient } from "./draw-result";
+import { DrawControls } from "./draw-controls";
 import {
   Gift,
   LogOut,
@@ -32,7 +33,12 @@ type Participant = {
   gifts?: number;
 };
 type GiftItem = GiftData;
-type Draw = { status: string; version: number; created_at: string };
+type Draw = {
+  status: string;
+  version: number;
+  created_at: string;
+  cancelled_at?: string | null;
+};
 async function request(path: string, body: unknown) {
   const res = await fetch(path, {
     method: "POST",
@@ -354,6 +360,7 @@ export function Dashboard({
         gifts={gifts}
         active={active}
         hasDraw={!!draw}
+        cancelled={!!draw?.cancelled_at}
         pending={pending}
         decoration={<ChristmasArt className="reveal-art" />}
         onReveal={() =>
@@ -506,48 +513,14 @@ export function Admin({
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const [edit, setEdit] = useState<Participant | null>(null);
-  const [redraw, setRedraw] = useState(false);
   const active = participants.filter((p) => p.is_active);
   const revealed = participants.filter((p) => p.revealed).length;
-  useEffect(() => {
-    if (!redraw) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const modal = document.querySelector<HTMLElement>('[role="dialog"]');
-    const controls = () =>
-      Array.from(
-        modal?.querySelectorAll<HTMLElement>(
-          "button:not(:disabled),input,a[href]",
-        ) || [],
-      );
-    controls()[0]?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setRedraw(false);
-      if (e.key === "Tab") {
-        const nodes = controls();
-        const first = nodes[0],
-          last = nodes[nodes.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      previous?.focus();
-    };
-  }, [redraw]);
   function act(body: unknown, success: string) {
     start(async () => {
       try {
         await request("/api/action", body);
         setMessage(success);
         setEdit(null);
-        setRedraw(false);
         router.refresh();
       } catch (e) {
         setMessage((e as Error).message);
@@ -575,9 +548,11 @@ export function Admin({
             "Sorteio",
             draw?.status === "active"
               ? "Disponível"
-              : draw
-                ? "Invalidado"
-                : "Pendente",
+              : draw?.cancelled_at
+                ? "Cancelado"
+                : draw
+                  ? "Invalidado"
+                  : "Pendente",
           ],
         ].map(([k, v]) => (
           <div className="card" key={k}>
@@ -600,14 +575,21 @@ export function Admin({
             ? `${active.length} participantes incluídos · ${revealed} revelações`
             : "É necessário realizar um novo sorteio para liberar os resultados."}
         </p>
-        <button
-          className="primary"
-          disabled={pending || active.length < 2}
-          onClick={() => setRedraw(true)}
-        >
-          <Gift size={18} />
-          {draw ? "Sortear novamente" : "Realizar sorteio"}
-        </button>
+        <DrawControls
+          hasDraw={!!draw}
+          active={draw?.status === "active"}
+          participantCount={active.length}
+          revealed={revealed}
+          pending={pending}
+          onAction={(kind) =>
+            act(
+              { action: kind, confirmed: true },
+              kind === "draw"
+                ? "Sorteio realizado."
+                : "Sorteio cancelado. Os resultados anteriores não estão mais disponíveis.",
+            )
+          }
+        />
         {active.length < 2 && (
           <p className="error">
             Participantes insuficientes. Cadastre pelo menos duas pessoas.
@@ -742,78 +724,6 @@ export function Admin({
           </article>
         ))}
       </div>
-      {redraw && (
-        <div className="modal-backdrop">
-          <section
-            className="modal card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="draw-title"
-          >
-            <h2 id="draw-title">
-              {draw ? "Refazer o sorteio?" : "Realizar sorteio?"}
-            </h2>
-            <p>
-              Todos os {active.length} participantes ativos receberão uma nova
-              atribuição. Os resultados anteriores serão invalidados.
-            </p>
-            {revealed > 0 && (
-              <div className="notice warning">
-                <strong>{revealed} pessoas já visualizaram o resultado.</strong>
-                <p>
-                  Avise a família: todos os resultados atuais perderão a
-                  validade.
-                </p>
-              </div>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                if (
-                  !confirm(
-                    "Confirma a realização de um novo sorteio para todos?",
-                  )
-                )
-                  return;
-                act(
-                  {
-                    action: "draw",
-                    confirmation: f.get("confirmation"),
-                    second: true,
-                  },
-                  "Sorteio realizado.",
-                );
-              }}
-            >
-              {revealed > 0 && (
-                <>
-                  <label htmlFor="confirmation">Digite REFAZER SORTEIO</label>
-                  <input
-                    id="confirmation"
-                    name="confirmation"
-                    autoFocus
-                    required
-                    pattern="REFAZER SORTEIO"
-                    autoComplete="off"
-                  />
-                </>
-              )}
-              <button className="primary wide" disabled={pending}>
-                {pending ? "Sorteando…" : "Confirmar sorteio"}
-              </button>
-              <button
-                className="quiet wide"
-                type="button"
-                onClick={() => setRedraw(false)}
-              >
-                Cancelar
-              </button>
-            </form>
-            <p role="alert">{message}</p>
-          </section>
-        </div>
-      )}
     </Shell>
   );
 }

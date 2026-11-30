@@ -116,8 +116,12 @@ export async function POST(req: NextRequest) {
         });
       } else if (b.action === "draw") {
         result = await client.rpc("perform_draw", {
-          p_confirmation: b.confirmation || "",
-          p_second: b.second === true,
+          p_confirmation: "",
+          p_second: b.confirmed === true,
+        });
+      } else if (b.action === "draw-cancel") {
+        result = await client.rpc("cancel_draw", {
+          p_confirmed: b.confirmed === true,
         });
       } else if (b.action === "reset") {
         const admin = service();
@@ -142,8 +146,10 @@ export async function POST(req: NextRequest) {
         {
           error:
             b.action === "draw"
-              ? "Confira as confirmações e tenha pelo menos 2 participantes ativos."
-              : "Não foi possível salvar. Confira os campos e nomes duplicados.",
+              ? "Confirme a operação e tenha pelo menos 2 participantes ativos."
+              : b.action === "draw-cancel"
+                ? "Não foi possível cancelar. Confira se existe um sorteio ativo e se o banco foi atualizado."
+                : "Não foi possível salvar. Confira os campos e nomes duplicados.",
         },
         { status: 400 },
       );

@@ -9,6 +9,7 @@ export function DrawResult({
   gifts,
   active,
   hasDraw,
+  cancelled = false,
   pending,
   onReveal,
   decoration,
@@ -17,6 +18,7 @@ export function DrawResult({
   gifts: GiftData[];
   active: boolean;
   hasDraw: boolean;
+  cancelled?: boolean;
   pending: boolean;
   onReveal: () => void;
   decoration?: ReactNode;
@@ -34,9 +36,11 @@ export function DrawResult({
           <h2 id="draw-result-title">Quem eu tirei?</h2>
           {!active ? (
             <span className="status">
-              {hasDraw
-                ? "Sorteio invalidado · aguardando um novo sorteio"
-                : "Sorteio ainda não realizado"}
+              {cancelled
+                ? "Sorteio cancelado · aguardando um novo sorteio"
+                : hasDraw
+                  ? "Sorteio invalidado · aguardando um novo sorteio"
+                  : "Sorteio ainda não realizado"}
             </span>
           ) : recipient ? (
             <>

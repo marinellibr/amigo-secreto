@@ -33,6 +33,12 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/004_draw_controls.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   await db.exec("alter role service_role bypassrls; set role service_role");
   assert.equal((await db.query("select * from participants")).rows.length, 11);
   await assert.rejects(
@@ -103,7 +109,8 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
   }
   await session(bu);
   await assert.rejects(db.query("select admin_summary()"));
-  await assert.rejects(db.query("select perform_draw('',false)"));
+  await assert.rejects(db.query("select perform_draw('',true)"));
+  await assert.rejects(db.query("select cancel_draw(true)"));
   await assert.rejects(
     db.query("update participants set is_admin=true where id=$1", [a]),
   );
@@ -134,7 +141,8 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     "Camiseta",
   );
   await session(au);
-  await db.query("select perform_draw('',false)");
+  await assert.rejects(db.query("select perform_draw('',false)"));
+  await db.query("select perform_draw('',true)");
   await db.exec("reset role");
   for (let run = 0; run < 50; run++) {
     const assignments = (
@@ -160,7 +168,7 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
       ),
     );
     await session(au);
-    await db.query("select perform_draw('',false)");
+    await db.query("select perform_draw('',true)");
     await db.exec("reset role");
   }
   await session(bu);
@@ -175,10 +183,7 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
   assert.notEqual(own[0].participant_id, a);
   await assert.rejects(db.query("select * from my_result($1,$2)", [true, b]));
   await session(au);
-  await assert.rejects(db.query("select perform_draw('',true)"));
-  await assert.rejects(
-    db.query("select perform_draw('REFAZER SORTEIO',false)"),
-  );
+  await assert.rejects(db.query("select perform_draw('',false)"));
   const summary = (
     await db.query<{ admin_summary: { participants: unknown[] } }>(
       "select admin_summary()",
@@ -186,7 +191,7 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
   ).rows[0].admin_summary;
   assert.equal(summary.participants.length, 11);
   assert.equal(JSON.stringify(summary).includes("recipient"), false);
-  await db.query("select perform_draw('REFAZER SORTEIO',true)");
+  await db.query("select perform_draw('',true)");
   await session(bu);
   assert.equal(
     (await db.query("select * from my_result(false)")).rows.length,
@@ -206,12 +211,39 @@ test("Políticas, cadastro, sorteios e presentes no PostgreSQL", async () => {
     "active",
   );
   await db.query("select save_participant(null,'Nova pessoa',true)");
+  await db.query("select perform_draw('',true)");
+  await session(bu);
+  assert.equal(
+    (await db.query("select * from my_result(true)")).rows.length,
+    1,
+  );
+  await assert.rejects(db.query("select cancel_draw(true)"));
+  await session(au);
+  await assert.rejects(db.query("select cancel_draw(false)"));
+  assert.equal(
+    (await db.query("select id from draws where status='active'")).rows.length,
+    1,
+  );
+  await db.query("select cancel_draw(true)");
+  assert.equal(
+    (await db.query("select id from draws where status='active'")).rows.length,
+    0,
+  );
+  assert.ok(
+    (
+      await db.query<{ cancelled_at: string | null }>(
+        "select cancelled_at from draws order by version desc limit 1",
+      )
+    ).rows[0].cancelled_at,
+  );
+  await assert.rejects(db.query("select cancel_draw(true)"));
   await session(bu);
   assert.equal(
     (await db.query("select * from my_result(true)")).rows.length,
     0,
   );
   await db.exec("reset role;set role anon");
+  await assert.rejects(db.query("select cancel_draw(true)"));
   await assert.rejects(db.query("select * from gift_items"));
   assert.equal(
     (await db.query("select * from login_participants()")).rows.length,

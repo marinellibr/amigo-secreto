@@ -162,6 +162,27 @@ test("Administrador: login real, sessão persistente, painel responsivo e logout
       targets: v.nodes.map((n) => n.target),
     })),
   ).toEqual([]);
+  const drawButton = page.getByRole("button", {
+    name: /^(Refazer sorteio|Realizar sorteio)$/,
+  });
+  const cancelButton = page.getByRole("button", {
+    name: "Cancelar sorteio",
+    exact: true,
+  });
+  const drawBounds = await drawButton.boundingBox();
+  const cancelBounds = await cancelButton.boundingBox();
+  expect(cancelBounds!.y).toBeGreaterThanOrEqual(
+    drawBounds!.y + drawBounds!.height,
+  );
+  let confirmations = 0;
+  page.once("dialog", async (dialog) => {
+    confirmations++;
+    await dialog.dismiss();
+  });
+  await drawButton.click();
+  expect(confirmations).toBe(1);
+  await expect(page.locator('input[name="confirmation"]')).toHaveCount(0);
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   for (const width of [320, 375, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
