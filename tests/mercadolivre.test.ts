@@ -100,6 +100,21 @@ test("Mercado Livre: título genérico não vira produto ou resultado de sucesso
   const f = fixture({ [short]: () => html("<title>Mercado Libre</title>") });
   await assert.rejects(extractProductWithFetch(short, f.fetcher), /Mercado Livre bloqueou/);
 });
+test("Mercado Livre: Error em página /up sem anúncio associado retorna falha, mesmo com HTTP 200", async () => {
+  const url = "https://www.mercadolivre.com.br/jogo-6-trava-espetos-churrasco-suporte-para-virar-o-espeto/up/MLBU1454246416";
+  const f = fixture({ [url]: () => html("<title>Error</title>") });
+  await assert.rejects(extractProductWithFetch(url, f.fetcher), /Mercado Livre bloqueou/);
+  assert.deepEqual(f.calls, [url]);
+});
+test("Mercado Livre: Error com HTTP 200 ainda permite recuperar os dados do anúncio pela API", async () => {
+  const f = fixture({
+    [direct]: () => html("<title>Error</title>"),
+    [`https://api.mercadolibre.com/items/${item.id}`]: () => Response.json(item),
+  });
+  const result = await extractProductWithFetch(direct, f.fetcher);
+  assert.equal(result.description, item.title);
+  assert.equal(result.price, item.price);
+});
 
 test("Mercado Livre: falhas de acesso não apagam dados anteriores ao editar", async () => {
   const f = fixture({ [short]: () => html("Acesso negado", 403) });

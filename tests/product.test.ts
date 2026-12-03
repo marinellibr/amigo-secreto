@@ -61,6 +61,17 @@ test("Dados ausentes não viram preço zero nem foto inventada; bloqueios geram 
   assert.equal(parsePrice("$1,299.99"), 1299.99);
   assert.equal(parsePrice("R$ 1.299,99"), 1299.99);
 });
+test("Página de erro HTTP 200 não vira nome de produto; foto disponível ainda é aproveitada", () => {
+  const url = "https://www.mercadolivre.com.br/produto/up/MLBU1454246416";
+  for (const title of ["Error", "Erro", "Error 403", "403 Forbidden", "Error - Mercado Libre", "Página não encontrada", "Something went wrong"]) {
+    assert.throws(() => parseProduct(`<title>${title}</title>`, url));
+    const result = parseProduct(`<title>${title}</title><meta property="og:image" content="https://http2.mlstatic.com/foto.webp"><meta property="product:price:amount" content="123.45">`, url);
+    assert.equal(result.description, "");
+    assert.equal(result.price, null);
+    assert.equal(result.image_url, "https://http2.mlstatic.com/foto.webp");
+  }
+  assert.equal(parseProduct('<title>Jogo Trial and Error</title>', url).description, "Jogo Trial and Error");
+});
 test("Extração rejeita endereços privados, credenciais, portas e redirecionamentos fora das lojas", () => {
   for (const url of [
     "http://www.amazon.com.br/x",
