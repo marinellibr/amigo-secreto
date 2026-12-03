@@ -3,6 +3,11 @@ import { productImage } from "./product-image";
 export { productImage } from "./product-image";
 export class ProductExtractionError extends Error {}
 
+export function isProductErrorTitle(title: string): boolean {
+  return /^(?:(?:error|erro)(?:\s*\d{3})?|(?:\d{3}\s+)?(?:forbidden|not found|bad gateway|service unavailable|internal server error)|bloqueado|something went wrong|p[aá]gina n[aã]o encontrada)(?:\s*[-|:]\s*mercado\s*(?:livre|libre))?[.!]?$/i.test(title) ||
+    /robot check|captcha|access denied|acesso negado|verifique que voc[eê]|sorry.{0,10}something went wrong/i.test(title);
+}
+
 export const shopHosts = [
   "amazon.com.br",
   "www.amazon.com.br",
@@ -250,11 +255,7 @@ export function parseProduct(
           meta("twitter:title") ||
           $("title").text(),
   ).slice(0, 200);
-  const blocked =
-    /^(?:(?:error|erro)(?:\s*\d{3})?|(?:\d{3}\s+)?(?:forbidden|not found|bad gateway|service unavailable|internal server error)|something went wrong|p[aá]gina n[aã]o encontrada)(?:\s*[-|:]\s*mercado\s*(?:livre|libre))?[.!]?$/i.test(title) ||
-    /robot check|captcha|access denied|acesso negado|verifique que voc[eê]|sorry.{0,10}something went wrong/i.test(
-      title,
-    );
+  const blocked = isProductErrorTitle(title);
   if (blocked) title = "";
   const currencyValue = String(
     offer?.priceCurrency ||

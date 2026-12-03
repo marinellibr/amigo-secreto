@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { parsePrice, productImage, productUrl, type ProductMetadata } from "./product";
+import { isProductErrorTitle, parsePrice, productImage, productUrl, type ProductMetadata } from "./product";
 
 const hosts = new Set([
   "meli.la", "mercadolivre.com", "www.mercadolivre.com",
@@ -8,6 +8,35 @@ const hosts = new Set([
 ]);
 export function isMercadoLivre(url: URL) {
   return hosts.has(url.hostname);
+}
+
+export function parseMercadoLivreSocial(html: string, url: URL): ProductMetadata | null {
+  if (!isMercadoLivre(url)) return null;
+  const $ = load(html);
+  const values = new Map<string, string[]>();
+  $("meta").each((_, element) => {
+    const key = ($(element).attr("property") || $(element).attr("name") || "").trim().toLowerCase();
+    const content = $(element).attr("content")?.trim();
+    if (content) values.set(key, [...(values.get(key) || []), content]);
+  });
+  const title = [...(values.get("og:title") || []), ...(values.get("twitter:title") || [])]
+    .map(value => value.replace(/\s+/g, " ").trim().slice(0, 200))
+    .find(value => value && !isProductErrorTitle(value) && !/^(?:mercado\s*(?:livre|libre)(?:\s*[-|:].*)?|indispon[ií]vel)$/i.test(value));
+  const image = ["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]
+    .flatMap(key => values.get(key) || [])
+    .map(value => productImage(value, url.href))
+    .find(value => {
+      if (!value) return false;
+      const photo = new URL(value);
+      // Verification/login pages share a Mercado Livre logo. Only accept a
+      // real product photo as evidence for a social title on an error page.
+      return /(?:^|\.)mlstatic\.com$/.test(photo.hostname) && /^\/D_(?:NQ|Q)_/.test(photo.pathname);
+    });
+  if (!title || !image) return null;
+  return {
+    description: title, image_url: image, price: null, currency: null,
+    url: url.href, checked_at: new Date().toISOString(),
+  };
 }
 
 export function mercadoLivreIds(url: URL): { item: string | null; catalog: string | null } {

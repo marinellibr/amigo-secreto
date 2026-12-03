@@ -3,6 +3,7 @@ import {
   mercadoLivreIds,
   mercadoLivreRedirect,
   parseMercadoLivreApi,
+  parseMercadoLivreSocial,
 } from "./product-mercadolivre";
 import {
   parseProductPreview,
@@ -156,10 +157,25 @@ export async function extractProductWithFetch(
         url = target;
         continue;
       }
-      let product = parseProductPreview(html, url.href, response.status);
+      const social = parseMercadoLivreSocial(html, url);
+      let product: ProductMetadata;
+      try {
+        product = parseProductPreview(html, url.href, response.status);
+      } catch (error) {
+        if (!social) throw error;
+        product = social;
+      }
+      if (social)
+        product = {
+          ...product,
+          description: social.description,
+          image_url: social.image_url,
+        };
       if (isMercadoLivre(url)) {
         if (/^mercado\s*(?:livre|libre)(?:\s*[-|:].*)?$/i.test(product.description))
           product.description = "";
+        if (product.image_url && /\/frontend-assets\/|(?:^|[/_-])logo(?:[/_.@-]|$)/i.test(new URL(product.image_url).pathname))
+          product.image_url = null;
         if (!product.description && !product.image_url)
           throw new ProductExtractionError(
             "O Mercado Livre não disponibilizou os dados deste produto.",

@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extractProductWithFetch } from "../lib/product-extractor";
-import { mercadoLivreIds, mercadoLivreRedirect, parseMercadoLivreApi } from "../lib/product-mercadolivre";
+import { mercadoLivreIds, mercadoLivreRedirect, parseMercadoLivreApi, parseMercadoLivreSocial } from "../lib/product-mercadolivre";
 import { productUrl } from "../lib/product";
 import { prepareGiftSave } from "../lib/gift-save";
 
 const short = "https://meli.la/23kxefR";
 const direct = "https://produto.mercadolivre.com.br/MLB-4953642841-adaptador-_JM";
 const userProduct = "https://www.mercadolivre.com.br/adaptador/up/MLBU4471054156?pdp_filters=item_id:MLB4953642841";
-const photo = "https://http2.mlstatic.com/D_NQ_NP-adaptador.webp";
+const photo = "https://http2.mlstatic.com/D_NQ_NP_123456-MLB123456789_012026-O.webp";
 const item = { id: "MLB4953642841", title: "Adaptador USB-C", pictures: [{ secure_url: photo }], price: 39.9, currency_id: "BRL" };
 const html = (text: string, status = 200) => new Response(text, { status, headers: { "content-type": "text/html" } });
 function fixture(routes: Record<string, () => Response | Promise<Response>>) {
@@ -114,6 +114,34 @@ test("Mercado Livre: Error com HTTP 200 ainda permite recuperar os dados do anú
   const result = await extractProductWithFetch(direct, f.fetcher);
   assert.equal(result.description, item.title);
   assert.equal(result.price, item.price);
+});
+test("Mercado Livre: nome e foto de compartilhamento têm prioridade sobre o título Error da página", async () => {
+  const url = "https://www.mercadolivre.com.br/trava-espetos/up/MLBU1454246416";
+  const f = fixture({ [url]: () => html(`<title>Error</title><h1 class="ui-pdp-title">Error</h1><meta property="og:title" content="Jogo 6 Trava Espetos"><meta property="og:image" content="${photo}">`) });
+  const saved = await prepareGiftSave({ description: "", url }, null, true, link => extractProductWithFetch(link, f.fetcher));
+  assert.equal(saved.fields.description, "Jogo 6 Trava Espetos");
+  assert.equal(saved.fields.image_url, photo);
+  assert.equal(saved.fields.price, null);
+  assert.equal(saved.warning, undefined);
+});
+test("Mercado Livre: aproveita nome e foto públicos da prévia mesmo em HTTP 403, sem importar preço", async () => {
+  const url = "https://www.mercadolivre.com.br/trava-espetos/up/MLBU1454246416";
+  const f = fixture({ [url]: () => html(`<title>Error</title><meta property="og:title" content="Jogo 6 Trava Espetos"><meta property="og:image" content="${photo}"><meta property="product:price:amount" content="123.45">`, 403) });
+  const result = await extractProductWithFetch(url, f.fetcher);
+  assert.equal(result.description, "Jogo 6 Trava Espetos");
+  assert.equal(result.image_url, photo);
+  assert.equal(result.price, null);
+});
+test("Mercado Livre: Twitter Cards funcionam sem Open Graph; logotipos e verificações não viram produtos", async () => {
+  const url = new URL("https://www.mercadolivre.com.br/trava-espetos/up/MLBU1454246416");
+  const result = parseMercadoLivreSocial(`<meta name="twitter:title" content="Trava Espetos"><meta name="twitter:image:src" content="${photo}">`, url);
+  assert.equal(result?.description, "Trava Espetos");
+  assert.equal(result?.image_url, photo);
+  const logo = "https://http2.mlstatic.com/frontend-assets/ui-navigation/mercadolibre/logo__small@2x.png";
+  assert.equal(parseMercadoLivreSocial(`<meta property="og:title" content="Mercado Libre"><meta property="og:image" content="${logo}">`, url), null);
+  assert.equal(parseMercadoLivreSocial(`<meta property="og:title" content="Error 403"><meta property="og:image" content="${photo}">`, url), null);
+  const f = fixture({ [url.href]: () => html(`<title>Mercado Libre</title><meta property="og:image" content="${logo}">`) });
+  await assert.rejects(extractProductWithFetch(url.href, f.fetcher), /Mercado Livre bloqueou/);
 });
 
 test("Mercado Livre: falhas de acesso não apagam dados anteriores ao editar", async () => {
