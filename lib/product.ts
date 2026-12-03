@@ -14,6 +14,8 @@ export const shopHosts = [
   "www.mercadolivre.com.br",
   "produto.mercadolivre.com.br",
   "click.mercadolivre.com.br",
+  "mercadolivre.com",
+  "www.mercadolivre.com",
   "meli.la",
   "magazineluiza.com.br",
   "www.magazineluiza.com.br",
@@ -51,6 +53,10 @@ export function productUrl(value: string): URL {
     throw new ProductExtractionError(
       "Loja não suportada para preenchimento automático. Você pode salvar o link e preencher o nome manualmente.",
     );
+  if (/(?:^|\.)mercadolivre\.com(?:\.br)?$/.test(url.hostname) && !url.searchParams.has("wid")) {
+    const wid = new URLSearchParams(url.hash.slice(1)).get("wid");
+    if (wid && /^MLB\d{6,18}$/i.test(wid)) url.searchParams.set("wid", wid.toUpperCase());
+  }
   url.hash = "";
   const shopee = shopeeProductIds(url);
   if (shopee) {
