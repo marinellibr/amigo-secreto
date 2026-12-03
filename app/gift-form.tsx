@@ -156,12 +156,10 @@ export function GiftForm({
               ? "Dados encontrados! Confira o nome, a foto e o preço antes de adicionar."
               : "Encontrei dados da página, mas ela não informou o preço. Confira a sugestão antes de adicionar.",
         );
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted)
           setNotice(
-            error instanceof Error
-              ? error.message
-              : "Preencha os dados manualmente.",
+            "Não foi possível preencher as informações pelo link. Preencha o nome ou a descrição do presente no campo abaixo. Inclua tamanho, cor ou outros detalhes importantes. Você pode adicionar o presente mesmo sem foto ou preço.",
           );
       } finally {
         if (!controller.signal.aborted) setLoading(false);

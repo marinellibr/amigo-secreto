@@ -62,7 +62,7 @@ export async function prepareGiftSave(
   const warning =
     importProduct && draft.url && !image
       ? failed
-        ? "Não foi possível buscar os dados na loja. Os dados informados foram mantidos."
+        ? "Não foi possível buscar os dados na loja. O presente foi salvo com as informações que você preencheu."
         : "A loja não forneceu uma foto do produto."
       : undefined;
   return { fields: { ...fields, price_checked_at: checked }, warning };
